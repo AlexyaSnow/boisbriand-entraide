@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DM_Sans, Fraunces } from "next/font/google";
+import localFont from "next/font/local";
 import Link from "next/link";
 import "./globals.css";
 import { langueActuelle } from "@/src/i18n/langue";
@@ -8,14 +8,18 @@ import { BasculeLangue } from "@/src/ui/BasculeLangue";
 import { AuthBoutons } from "@/src/ui/AuthBoutons";
 import { Pied } from "@/src/ui/Pied";
 
-const sans = DM_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const sans = localFont({
+  src: "./fonts/DM-Sans.ttf",
+  weight: "400 700",
+  style: "normal",
+  display: "swap",
   variable: "--font-sans",
 });
-const serif = Fraunces({
-  subsets: ["latin"],
-  weight: ["600"],
+const serif = localFont({
+  src: "./fonts/Fraunces.ttf",
+  weight: "600",
+  style: "normal",
+  display: "swap",
   variable: "--font-serif",
 });
 

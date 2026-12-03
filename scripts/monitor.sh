@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+ERRORS=0
+WARNINGS=0
+
+critical() {
+    echo "CRITICAL: $*"
+    ERRORS=$((ERRORS + 1))
+}
+
+warning() {
+    echo "WARNING: $*"
+    WARNINGS=$((WARNINGS + 1))
+}
+
+for service in entraide cloudflared docker; do
+    if ! systemctl is-active --quiet "$service"; then
+        critical "Service $service inactif"
+    fi
+done
+
+if ! timeout 15 docker compose exec -T db \
+    pg_isready -U entraide -d entraide \
+    </dev/null >/dev/null 2>&1; then
+    critical "PostgreSQL indisponible"
+fi
+
+if ! curl -fsS --max-time 15 \
+    http://127.0.0.1:3000/ \
+    -o /dev/null; then
+    critical "Next.js local indisponible"
+fi
+
+if ! curl -fsS --max-time 20 \
+    https://entraideboisbriand.com \
+    -o /dev/null; then
+    warning "Site public inaccessible depuis le Pi"
+fi
+
+DISK="$(df -P / | awk 'NR==2 {gsub(/%/,"",$5); print $5}')"
+
+if (( DISK >= 90 )); then
+    critical "Disque utilise a ${DISK}%"
+elif (( DISK >= 80 )); then
+    warning "Disque utilise a ${DISK}%"
+fi
+
+MEM="$(awk '
+/^MemTotal:/ {total=$2}
+/^MemAvailable:/ {available=$2}
+END {printf "%d", 100*(total-available)/total}
+' /proc/meminfo)"
+
+if (( MEM >= 95 )); then
+    critical "Memoire utilisee a ${MEM}%"
+elif (( MEM >= 85 )); then
+    warning "Memoire utilisee a ${MEM}%"
+fi
+
+TEMP="$(awk '{print int($1/1000)}' \
+    /sys/class/thermal/thermal_zone0/temp)"
+
+if (( TEMP >= 80 )); then
+    critical "Temperature CPU : ${TEMP} C"
+elif (( TEMP >= 70 )); then
+    warning "Temperature CPU : ${TEMP} C"
+fi
+
+DEST="$HOME/backups/entraide/automatiques"
+
+LATEST="$(find "$DEST" -mindepth 1 -maxdepth 1 \
+    -type d -name '20??????-??????' | sort | tail -n 1)"
+
+if [[ -z "$LATEST" || ! -s "$LATEST/SHA256SUMS" ||
+      ! -s "$LATEST/database.dump" ||
+      ! -s "$LATEST/uploads.tar.gz" ]]; then
+    critical "Sauvegarde valide non trouvee"
+else
+    AGE=$(( ($(date +%s) - $(stat -c %Y "$LATEST/SHA256SUMS")) / 3600 ))
+
+    if (( AGE >= 48 )); then
+        critical "Sauvegarde ancienne : ${AGE} heures"
+    elif (( AGE >= 26 )); then
+        warning "Sauvegarde ancienne : ${AGE} heures"
+    fi
+fi
+
+echo "Disque=${DISK}% RAM=${MEM}% CPU=${TEMP}C"
+echo "Bilan : $ERRORS critique(s), $WARNINGS avertissement(s)"
+
+if (( ERRORS > 0 )); then
+    exit 1
+fi
+
+exit 0
