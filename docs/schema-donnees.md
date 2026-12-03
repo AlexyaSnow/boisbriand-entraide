@@ -6,7 +6,7 @@ Ce fichier commente le **métier**, pas l’interface.
 ## Ce que le domaine impose
 
 - 1 annonce = 1 item (offre **ou** besoin)
-- plusieurs réponses possibles ; **un seul** échange à la fois
+- plusieurs réponses possibles ; au maximum un échange par annonce
 - 1 échange = 1 jeton unique = le seul fil de messages
 - lieu = identifiant d’une **liste fermée** (code `POINTS_AUTORISES`), jamais une adresse tapée
 - favoris = lieux, pas des personnes
@@ -23,7 +23,7 @@ Aucun mot de passe local. Pas de graphe d’amis.
 
 | Table | Rôle | Champs utiles | Interdit |
 | --- | --- | --- | --- |
-| `Annonce` | L’item publié | `type` offre/besoin, `categorie`, `titre`, `detail`, `photos[]` (max 5 côté app), `photoUrl` vignette, `statut` ouverte/reservee/fermee | adresse libre, fil public |
+| `Annonce` | L’item publié | `type` offre/besoin, `categorie`, `titre`, `detail`, `photos[]` (max 5 côté app), `photoUrl` vignette, `auteurId` obligatoire, `statut` ouverte/reservee/fermee | adresse libre, fil public |
 | `Reponse` | « Je veux cet item » avant le jeton | `annonceId` + `auteurId` uniques ensemble | texte de chat |
 | `Echange` | Le contrat | `jeton` unique, `annonceId` unique, `offrantId`, `demandeurId`, `pointId` (liste fermée), `creneauDebut`, `statut` | 2e item, 2e jeton parallèle |
 | `Message` | Chat **dans** le jeton | `texte`, auteur, date | salon sur l’annonce |
@@ -40,6 +40,27 @@ Contraintes Prisma déjà en place :
 - `Reponse` unique `(annonceId, auteurId)`
 - `FavoriLieu` unique `(userId, pointId)`
 - suppression en cascade des messages si l’échange part
+
+## Garanties et limites
+
+### Contraintes relationnelles
+
+- `Annonce.auteurId` obligatoire : chaque annonce référence un utilisateur.
+- `Echange.annonceId` unique : au maximum un échange par annonce.
+- Les clés étrangères assurent l'intégrité référentielle.
+
+### Contraintes applicatives
+
+- `pointId` est une chaîne facultative, sans clé étrangère vers une table de lieux.
+- La liste `POINTS_AUTORISES` relève de la validation applicative.
+- La limite de cinq photos relève du code applicatif.
+- L'autorisation des participants et l'état du jeton doivent être vérifiés par les actions serveur.
+- PostgreSQL ne garantit pas à lui seul ces règles métier.
+
+### État du déploiement
+
+Le modèle Prisma et la migration rendent l'auteur obligatoire.
+Migration appliquée et vérifiée en production le 3 décembre 2026. Les 12 migrations sont à jour et la colonne auteurId est non nullable.
 
 ## Statuts
 
