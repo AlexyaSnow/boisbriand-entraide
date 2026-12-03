@@ -1,4 +1,11 @@
 #!/usr/bin/env bash
+
+# Verification applicative PostgreSQL
+if ! curl -fsS --max-time 10     http://127.0.0.1:3000/api/health >/dev/null; then
+    echo "CRITICAL: Endpoint PostgreSQL indisponible"
+    exit 1
+fi
+
 set -Eeuo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
