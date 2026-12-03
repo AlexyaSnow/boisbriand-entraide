@@ -1,3 +1,13 @@
+import RechercheAnnonces from "../src/ui/RechercheAnnonces";
+import PaginationAnnonces from "../src/ui/PaginationAnnonces";
+import {
+  normaliserRecherche,
+  construireRequete,
+  TAILLE_PAGE,
+  PAGE_MAX,
+  type ParametresRecherche,
+} from "../src/domain/recherche";
+
 import Link from "next/link";
 import { auth } from "@/auth";
 import { POINTS_AUTORISES } from "@/src/domain/points";
@@ -22,7 +32,16 @@ function libelleCategorie(
   return i.autre;
 }
 
-export default async function Accueil() {
+export default async function Accueil({
+  searchParams,
+}: {
+  searchParams: Promise<ParametresRecherche>;
+}) {
+  const recherche = normaliserRecherche(await searchParams);
+  let totalAnnonces = 0;
+  let nombrePages = 1;
+  let erreurRecherche = false;
+
   const langue = await langueActuelle();
   const i = t(langue);
   const session = await auth();
@@ -51,13 +70,32 @@ export default async function Accueil() {
     photoUrl: string | null;
   }[] = [];
   try {
+    const requete = construireRequete(recherche);
+
+    totalAnnonces = await prisma.annonce.count({
+      where: requete.where,
+    });
+
+    nombrePages = Math.min(
+      PAGE_MAX,
+      Math.max(1, Math.ceil(totalAnnonces / TAILLE_PAGE)),
+    );
+
+    recherche.page = Math.min(recherche.page, nombrePages);
+
     annonces = await prisma.annonce.findMany({
-      where: { statut: "ouverte" },
-      orderBy: { createdAt: "desc" },
-      take: 20,
+      ...construireRequete(recherche),
+      select: {
+        id: true,
+        type: true,
+        titre: true,
+        categorie: true,
+        photoUrl: true,
+      },
     });
   } catch {
     annonces = [];
+    erreurRecherche = true;
   }
 
   let conversations: {
@@ -144,9 +182,21 @@ export default async function Accueil() {
         </>
       ) : null}
 
-      <h2>{i.annonces}</h2>
+      <h2 id="annonces">{i.annonces}</h2>
+
+      <RechercheAnnonces recherche={recherche} i={i} />
+
+      {!erreurRecherche && (
+        <p className="hint">
+          {totalAnnonces} {i.rechercheResultats}
+        </p>
+      )}
       {annonces.length === 0 ? (
-        <p className="hint">{i.aucune}</p>
+        <p className="hint">
+          {erreurRecherche
+            ? i.rechercheErreur
+            : i.rechercheVide}
+        </p>
       ) : (
         <ul className="grille">
           {annonces.map((a) => (
@@ -164,6 +214,14 @@ export default async function Accueil() {
             </li>
           ))}
         </ul>
+      )}
+
+      {!erreurRecherche && (
+        <PaginationAnnonces
+          recherche={recherche}
+          pages={nombrePages}
+          i={i}
+        />
       )}
     </main>
   );
