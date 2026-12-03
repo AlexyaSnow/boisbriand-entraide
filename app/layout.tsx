@@ -9,14 +9,14 @@ import { AuthBoutons } from "@/src/ui/AuthBoutons";
 import { Pied } from "@/src/ui/Pied";
 
 const sans = localFont({
-  src: "./fonts/DM-Sans.ttf",
+  src: "./fonts/DM-Sans.woff2",
   weight: "400 700",
   style: "normal",
   display: "swap",
   variable: "--font-sans",
 });
 const serif = localFont({
-  src: "./fonts/Fraunces.ttf",
+  src: "./fonts/Fraunces.woff2",
   weight: "600",
   style: "normal",
   display: "swap",
