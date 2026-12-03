@@ -4,7 +4,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: entraide
-      POSTGRES_PASSWORD: entraide
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Variable requise}"
       POSTGRES_DB: entraide
     ports:
       - "127.0.0.1:5432:5432"
