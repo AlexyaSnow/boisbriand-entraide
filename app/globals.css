@@ -435,3 +435,118 @@ textarea { min-height: 7.5rem; resize: vertical; }
 
 .objectif-goals { margin-top: 1.15rem; display: grid; gap: 0.95rem; }
 .objectif-titre { margin: 0 0 0.35rem; font-size: 1rem; font-weight: 700; }
+
+/* Recherche et filtres des annonces */
+.recherche-annonces {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid currentColor;
+  border-radius: 12px;
+  margin-bottom: 1rem;
+}
+
+.recherche-principale {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+
+.recherche-champ {
+  display: grid;
+  gap: .35rem;
+  min-width: 0;
+}
+
+.recherche-principale .recherche-champ {
+  flex: 1 1 220px;
+}
+
+.recherche-champ input,
+.recherche-champ select {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+}
+
+.recherche-reset {
+  padding: .65rem;
+  text-decoration: underline;
+}
+
+.recherche-types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.recherche-types legend {
+  margin-bottom: .5rem;
+}
+
+.recherche-types label {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  padding: .6rem .85rem;
+  cursor: pointer;
+}
+
+.recherche-types label:has(input:checked) {
+  font-weight: 700;
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+
+.recherche-types input {
+  width: auto;
+  margin: 0;
+  accent-color: currentColor;
+}
+
+.recherche-filtres {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+}
+
+.recherche-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+
+.recherche-pagination a {
+  padding: .7rem 1rem;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+}
+
+.recherche-annonces :focus-visible,
+.recherche-pagination :focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+
+#annonces {
+  scroll-margin-top: 5rem;
+}
+
+@media (max-width: 520px) {
+  .recherche-filtres {
+    grid-template-columns: 1fr;
+  }
+
+  .recherche-principale button {
+    min-height: 44px;
+  }
+}
