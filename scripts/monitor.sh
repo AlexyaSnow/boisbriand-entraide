@@ -106,6 +106,17 @@ else
     fi
 fi
 
+# Surveillance du stockage USB
+USB_STATUS=0
+USB_REPORT="$(bash "$ROOT/scripts/monitor-usb.sh" </dev/null 2>&1)" || USB_STATUS=$?
+
+case "$USB_STATUS" in
+    0) echo "$USB_REPORT" ;;
+    1) warning "$USB_REPORT" ;;
+    2) critical "$USB_REPORT" ;;
+    *) critical "Erreur inattendue du moniteur USB : $USB_STATUS - $USB_REPORT" ;;
+esac
+
 echo "Disque=${DISK}% RAM=${MEM}% CPU=${TEMP}C"
 echo "Bilan : $ERRORS critique(s), $WARNINGS avertissement(s)"
 
