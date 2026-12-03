@@ -448,7 +448,7 @@ textarea { min-height: 7.5rem; resize: vertical; }
 
 .recherche-principale {
   display: flex;
-  align-items: end;
+  align-items: flex-end;
   flex-wrap: wrap;
   gap: .75rem;
 }
