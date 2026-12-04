@@ -42,94 +42,109 @@ export default async function Accueil({
   let nombrePages = 1;
   let erreurRecherche = false;
 
-  const langue = await langueActuelle();
+  const [langue, session] = await Promise.all([
+    langueActuelle(),
+    auth(),
+  ]);
   const i = t(langue);
-  const session = await auth();
 
-  let famillesAidees = 0;
-  let paniersNoel = 0;
-  try {
-    const remis = await prisma.echange.findMany({
-      where: { statut: "remis" },
-      select: { statut: true, annonce: { select: { categorie: true } } },
-    });
-    famillesAidees = nombreFamillesAidees(remis.map((e) => e.statut));
-    paniersNoel = nombrePaniersNoel(
-      remis.map((e) => ({ statut: e.statut, categorie: e.annonce.categorie })),
-    );
-  } catch {
-    famillesAidees = 0;
-    paniersNoel = 0;
-  }
+  const [
+    { famillesAidees, paniersNoel },
+    annonces,
+    conversations,
+  ] = await Promise.all([
+    (async () => {
+      let famillesAidees = 0;
+      let paniersNoel = 0;
+      try {
+        const remis = await prisma.echange.findMany({
+          where: { statut: "remis" },
+          select: { statut: true, annonce: { select: { categorie: true } } },
+        });
+        famillesAidees = nombreFamillesAidees(remis.map((e) => e.statut));
+        paniersNoel = nombrePaniersNoel(
+          remis.map((e) => ({ statut: e.statut, categorie: e.annonce.categorie })),
+        );
+      } catch {
+        famillesAidees = 0;
+        paniersNoel = 0;
+      }
+      return { famillesAidees, paniersNoel };
+    })(),
+    (async () => {
+      let annonces: {
+        id: string;
+        type: string;
+        titre: string;
+        categorie: string;
+        photoUrl: string | null;
+      }[] = [];
+      try {
+        const requete = construireRequete(recherche);
 
-  let annonces: {
-    id: string;
-    type: string;
-    titre: string;
-    categorie: string;
-    photoUrl: string | null;
-  }[] = [];
-  try {
-    const requete = construireRequete(recherche);
+        totalAnnonces = await prisma.annonce.count({
+          where: requete.where,
+        });
 
-    totalAnnonces = await prisma.annonce.count({
-      where: requete.where,
-    });
+        nombrePages = Math.min(
+          PAGE_MAX,
+          Math.max(1, Math.ceil(totalAnnonces / TAILLE_PAGE)),
+        );
 
-    nombrePages = Math.min(
-      PAGE_MAX,
-      Math.max(1, Math.ceil(totalAnnonces / TAILLE_PAGE)),
-    );
+        recherche.page = Math.min(recherche.page, nombrePages);
 
-    recherche.page = Math.min(recherche.page, nombrePages);
-
-    annonces = await prisma.annonce.findMany({
-      ...construireRequete(recherche),
-      select: {
-        id: true,
-        type: true,
-        titre: true,
-        categorie: true,
-        photoUrl: true,
-      },
-    });
-  } catch {
-    annonces = [];
-    erreurRecherche = true;
-  }
-
-  let conversations: {
-    jeton: string;
-    titre: string;
-    dernier: string;
-    photoUrl: string | null;
-  }[] = [];
-  if (session?.user?.id) {
-    try {
-      const rows = await prisma.echange.findMany({
-        where: {
-          OR: [
-            { offrantId: session.user.id },
-            { demandeurId: session.user.id },
-          ],
-        },
-        include: {
-          annonce: true,
-          messages: { orderBy: { createdAt: "desc" }, take: 1 },
-        },
-        orderBy: { createdAt: "desc" },
-        take: 4,
-      });
-      conversations = rows.map((e) => ({
-        jeton: e.jeton,
-        titre: e.annonce.titre,
-        dernier: e.messages[0]?.texte ?? i.aucunMessage,
-        photoUrl: e.annonce.photoUrl,
-      }));
-    } catch {
-      conversations = [];
-    }
-  }
+        annonces = await prisma.annonce.findMany({
+          ...construireRequete(recherche),
+          select: {
+            id: true,
+            type: true,
+            titre: true,
+            categorie: true,
+            photoUrl: true,
+          },
+        });
+      } catch {
+        annonces = [];
+        erreurRecherche = true;
+      }
+      return annonces;
+    })(),
+    (async () => {
+      let conversations: {
+        jeton: string;
+        titre: string;
+        dernier: string;
+        photoUrl: string | null;
+      }[] = [];
+      if (session?.user?.id) {
+        try {
+          const rows = await prisma.echange.findMany({
+            where: {
+              OR: [
+                { offrantId: session.user.id },
+                { demandeurId: session.user.id },
+              ],
+            },
+            include: {
+              annonce: true,
+              messages: { orderBy: { createdAt: "desc" }, take: 1 },
+            },
+            orderBy: { createdAt: "desc" },
+            take: 4,
+          });
+          conversations = rows.map((e) => ({
+            jeton: e.jeton,
+            titre: e.annonce.titre,
+            dernier: e.messages[0]?.texte ?? i.aucunMessage,
+            photoUrl: e.annonce.photoUrl,
+          }));
+        } catch {
+          conversations = [];
+        }
+      }
+      return conversations;
+    })(),
+  ]);
 
   return (
     <main>

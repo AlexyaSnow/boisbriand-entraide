@@ -32,7 +32,7 @@ export default function RechercheAnnonces({
           />
         </div>
 
-        <button type="submit">
+        <button className="btn btn-primary" type="submit">
           {i.rechercheBouton}
         </button>
 
