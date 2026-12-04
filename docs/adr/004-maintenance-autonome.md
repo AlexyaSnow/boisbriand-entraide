@@ -57,3 +57,19 @@ L'endpoint doit encore etre deploye en production.
 Reexaminer cette decision si la disponibilite,
 la capacite de stockage ou les besoins de restauration
 depassent les possibilites du Raspberry Pi.
+
+## Actualisation du 4 décembre 2026
+
+Les limites initiales sont conservées comme trace historique.
+
+Depuis cette décision :
+
+- Les sauvegardes USB et Google Drive chiffrées sont automatisées.
+- Des restaurations isolées des données ont réussi.
+- Les notifications SMTP sont configurées.
+- L'endpoint de santé est déployé en production.
+- La sauvegarde nocturne a été vérifiée.
+- La rétention reste en simulation.
+
+La restauration intégrale de l'application et la surveillance
+externe indépendante restent à valider.
