@@ -32,22 +32,36 @@ enum StatutEchange {
   annule
 }
 
+enum RoleUtilisateur {
+  MEMBRE
+  INTERVENANT
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum StatutCompte {
+  ACTIF
+  SUSPENDU
+}
+
 model User {
-  id              String       @id @default(cuid())
+  role            RoleUtilisateur @default(MEMBRE)
+  statutCompte    StatutCompte    @default(ACTIF)
+  id              String          @id @default(cuid())
   name            String?
-  email           String?      @unique
+  email           String?         @unique
   emailVerified   DateTime?
   image           String?
   accounts        Account[]
   sessions        Session[]
   annonces        Annonce[]
   reponses        Reponse[]
-  echangesOfferts Echange[]    @relation("Offrant")
-  echangesRecus   Echange[]    @relation("Demandeur")
+  echangesOfferts Echange[]       @relation("Offrant")
+  echangesRecus   Echange[]       @relation("Demandeur")
   messages        Message[]
   favoris         FavoriLieu[]
-  createdAt       DateTime     @default(now())
-  updatedAt       DateTime     @updatedAt
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
 }
 
 model Account {
@@ -147,4 +161,19 @@ model FavoriLieu {
   createdAt DateTime @default(now())
 
   @@unique([userId, pointId])
+}
+
+model AuditAdministratif {
+  id        String   @id @default(cuid())
+  acteurId  String
+  cibleId   String
+  action    String
+  motif     String
+  avant     Json?
+  apres     Json?
+  createdAt DateTime @default(now())
+
+  @@index([acteurId, createdAt])
+  @@index([cibleId, createdAt])
+  @@index([createdAt])
 }
