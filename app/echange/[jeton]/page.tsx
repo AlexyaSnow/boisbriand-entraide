@@ -30,26 +30,22 @@ export default async function PageEchange({
 }) {
   const { jeton } = await params;
   const acteur = await autoriser("participer");
-  const echange = await prisma.echange.findUnique({
-    where: { jeton },
+  if (!acteur) notFound();
+
+  const echange = await prisma.echange.findFirst({
+    where: {
+      jeton,
+      OR: [
+        { offrantId: acteur.id },
+        { demandeurId: acteur.id },
+      ],
+    },
     include: {
       annonce: true,
       messages: { include: { auteur: true }, orderBy: { createdAt: "asc" } },
     },
   });
   if (!echange) notFound();
-
-  const moi = acteur?.id;
-  const membre = moi === echange.offrantId || moi === echange.demandeurId;
-  if (!membre) {
-    return (
-      <main>
-        <h1>Jeton privé</h1>
-        <p className="lede">Seuls les deux comptes de cet échange peuvent l’ouvrir.</p>
-        <Link href="/">Retour</Link>
-      </main>
-    );
-  }
 
   const ouvert = chatAutorise({
     jeton: echange.jeton,

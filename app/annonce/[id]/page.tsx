@@ -57,8 +57,16 @@ export default async function PageAnnonce({
 
       {annonce.echange ? (
         <p className="ok">
-          Jeton créé.{" "}
-          <Link href={`/echange/${annonce.echange.jeton}`}>Ouvrir l’échange</Link>
+          {moi && (
+            moi === annonce.echange.offrantId ||
+            moi === annonce.echange.demandeurId
+          ) ? (
+            <Link href={`/echange/${annonce.echange.jeton}`}>
+              Ouvrir l’échange
+            </Link>
+          ) : (
+            "Cette annonce fait déjà l’objet d’un échange."
+          )}
         </p>
       ) : !moi ? (
         <Link className="btn btn-primary" href="/connexion">

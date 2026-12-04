@@ -58,3 +58,15 @@ Les fichiers préparés avant une publication refusée peuvent
 subsister dans le stockage. Leur nettoyage constitue une
 opération distincte. Les médias sans annonce autorisée ne
 sont pas distribués par la route applicative.
+
+### Confidentialite des jetons d'echange
+
+Le lien contenant le jeton est affiche exclusivement aux
+participants actifs de l'echange.
+
+La lecture des messages est conditionnee par un filtre
+PostgreSQL associant le jeton et l'identifiant du participant.
+
+Un visiteur non autorise obtient une reponse 404, comme
+pour un jeton inexistant. Les privileges administratifs
+ne donnent aucun acces aux conversations privees.
