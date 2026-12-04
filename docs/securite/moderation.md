@@ -21,3 +21,22 @@ Les echanges et messages historiques sont conserves.
 - Tests reels des transactions PostgreSQL.
 - Interface de restauration et tableau administratif.
 - Initialisation explicite du compte fondateur.
+
+## Medias et concurrence
+
+La route des medias controle la visibilite avant
+la lecture du fichier et avant toute reponse 304.
+
+Les participants actifs d'un echange existant
+conservent l'acces aux photos correspondantes.
+
+Les reponses HTTP exigent une revalidation.
+Les anciennes copies en cache ne sont pas
+retroactivement effacables.
+
+Les operations administratives verrouillent
+les utilisateurs concernes dans un ordre stable.
+
+La politique de stockage externe et les courses
+entre suspension et actions communautaires
+restent a verifier avant deploiement.

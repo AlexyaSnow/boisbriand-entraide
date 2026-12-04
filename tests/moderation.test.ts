@@ -23,6 +23,7 @@ vi.mock("@/src/lib/prisma", () => ({
 import { modererAnnonce } from "../src/lib/moderation";
 
 const tx = {
+  $queryRaw: vi.fn(async () => []),
   user: { findUnique: mocks.acteur },
   annonce: {
     findUnique: mocks.annonce,

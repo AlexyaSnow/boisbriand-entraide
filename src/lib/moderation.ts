@@ -1,3 +1,4 @@
+import { verrouillerUtilisateurs } from "@/src/lib/verrou-utilisateurs";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/src/lib/prisma";
 import { aPermission } from "@/src/domain/rbac";
@@ -30,6 +31,8 @@ export async function modererAnnonce(
 
   try {
     return await prisma.$transaction(async (tx) => {
+      await verrouillerUtilisateurs(tx, [acteurId]);
+
       const acteur = await tx.user.findUnique({
         where: { id: acteurId },
         select: {

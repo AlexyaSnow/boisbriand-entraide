@@ -1,3 +1,4 @@
+import { verrouillerUtilisateurs } from "@/src/lib/verrou-utilisateurs";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/src/lib/prisma";
 import {
@@ -57,6 +58,8 @@ export async function administrerCompte(
 
   try {
     return await prisma.$transaction(async (tx) => {
+      await verrouillerUtilisateurs(tx, [acteurId, cibleId]);
+
       const select = {
         id: true,
         role: true,

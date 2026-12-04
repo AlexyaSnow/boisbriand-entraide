@@ -58,7 +58,10 @@ export default async function Accueil({
       let paniersNoel = 0;
       try {
         const remis = await prisma.echange.findMany({
-          where: { statut: "remis" },
+          where: {
+            statut: "remis",
+            annonce: { masquee: false },
+          },
           select: { statut: true, annonce: { select: { categorie: true } } },
         });
         famillesAidees = nombreFamillesAidees(remis.map((e) => e.statut));

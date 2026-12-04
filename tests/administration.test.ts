@@ -33,6 +33,7 @@ const membre = {
 };
 
 const tx = {
+  $queryRaw: vi.fn(async () => []),
   user: {
     findUnique: m.findUnique,
     update: m.update,
