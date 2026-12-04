@@ -62,6 +62,16 @@ Le passage à SSH a permis de poursuivre les publications.
 
 Voir le [rapport Git](../docs/incidents/2026-12-03-authentification-git.md).
 
+Un second incident concernait les espaces superflus
+dans les licences des polices locales. Le controle
+des modifications indexees avec git diff --cached --check
+a permis de detecter cette anomalie avant le commit.
+
+Le commit c8b85cf permet de verifier le resultat final
+avec git show --check c8b85cf.
+
+Voir le [rapport de controle Git](../docs/incidents/2026-12-03-controle-git.md).
+
 ## Utilisation de l'intelligence artificielle
 
 ChatGPT a contribué à proposer des architectures,
