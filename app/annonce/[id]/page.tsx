@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { auth } from "@/auth";
 import { autoriser } from "@/src/lib/autorisation";
 import { langueActuelle } from "@/src/i18n/langue";
 import { t } from "@/src/i18n/textes";
@@ -18,7 +17,7 @@ export default async function PageAnnonce({
   const { id } = await params;
   const langue = await langueActuelle();
   const i = t(langue);
-  const session = await auth();
+  const acteur = await autoriser("participer");
   const admin = Boolean(await autoriser("moderer"));
 
   const annonce = await prisma.annonce.findUnique({
@@ -30,7 +29,7 @@ export default async function PageAnnonce({
   });
   if (!annonce || annonce.masquee) notFound();
 
-  const moi = session?.user?.id;
+  const moi = acteur?.id;
   const estAuteur = Boolean(moi && moi === annonce.auteurId);
   const deja = moi
     ? annonce.reponses.find((r) => r.auteurId === moi)

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { auth } from "@/auth";
+import { autoriser } from "@/src/lib/autorisation";
 import { chatAutorise } from "@/src/domain/echange";
 import { POINTS_AUTORISES } from "@/src/domain/points";
 import { prisma } from "@/src/lib/prisma";
@@ -29,7 +29,7 @@ export default async function PageEchange({
   params: Promise<{ jeton: string }>;
 }) {
   const { jeton } = await params;
-  const session = await auth();
+  const acteur = await autoriser("participer");
   const echange = await prisma.echange.findUnique({
     where: { jeton },
     include: {
@@ -39,7 +39,7 @@ export default async function PageEchange({
   });
   if (!echange) notFound();
 
-  const moi = session?.user?.id;
+  const moi = acteur?.id;
   const membre = moi === echange.offrantId || moi === echange.demandeurId;
   if (!membre) {
     return (

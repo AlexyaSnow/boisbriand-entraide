@@ -9,7 +9,7 @@ import {
 } from "../src/domain/recherche";
 
 import Link from "next/link";
-import { auth } from "@/auth";
+import { autoriser } from "@/src/lib/autorisation";
 import { POINTS_AUTORISES } from "@/src/domain/points";
 import { nombreFamillesAidees, nombrePaniersNoel } from "@/src/domain/echange";
 import { ListePoints } from "@/src/ui/ListePoints";
@@ -42,9 +42,9 @@ export default async function Accueil({
   let nombrePages = 1;
   let erreurRecherche = false;
 
-  const [langue, session] = await Promise.all([
+  const [langue, acteur] = await Promise.all([
     langueActuelle(),
-    auth(),
+    autoriser("participer"),
   ]);
   const i = t(langue);
 
@@ -116,13 +116,13 @@ export default async function Accueil({
         dernier: string;
         photoUrl: string | null;
       }[] = [];
-      if (session?.user?.id) {
+      if (acteur?.id) {
         try {
           const rows = await prisma.echange.findMany({
             where: {
               OR: [
-                { offrantId: session.user.id },
-                { demandeurId: session.user.id },
+                { offrantId: acteur.id },
+                { demandeurId: acteur.id },
               ],
             },
             include: {
@@ -171,7 +171,7 @@ export default async function Accueil({
         </div>
       </section>
 
-      {session?.user ? (
+      {acteur ? (
         <>
           <div className="bloc-titre">
             <h2>{i.tesMessages}</h2>

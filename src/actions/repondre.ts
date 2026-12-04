@@ -1,5 +1,6 @@
 "use server";
 
+import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { autoriser } from "@/src/lib/autorisation";
 import { prisma } from "@/src/lib/prisma";
@@ -21,12 +22,42 @@ export async function repondreAnnonce(
   }
 
   try {
-    await prisma.reponse.create({
-      data: { annonceId, auteurId: acteur.id },
+    const creee = await prisma.$transaction(async (tx) => {
+      const verrou = await tx.annonce.updateMany({
+        where: {
+          id: annonceId,
+          statut: "ouverte",
+          masquee: false,
+          auteurId: { not: acteur.id },
+        },
+        data: { masquee: false },
+      });
+
+      if (verrou.count !== 1) return false;
+
+      await tx.reponse.create({
+        data: { annonceId, auteurId: acteur.id },
+      });
+
+      return true;
     });
+
+    if (!creee) {
+      return {
+        ok: false,
+        message: "Cette annonce n’est plus ouverte.",
+      };
+    }
     revalidatePath(`/annonce/${annonceId}`);
     return { ok: true };
-  } catch {
-    return { ok: false, message: "Tu as déjà répondu." };
+  } catch (erreur) {
+    if (
+      erreur instanceof Prisma.PrismaClientKnownRequestError &&
+      erreur.code === "P2002"
+    ) {
+      return { ok: false, message: "Tu as déjà répondu." };
+    }
+
+    throw erreur;
   }
 }

@@ -33,12 +33,20 @@ export async function accepterReponse(reponseId: string) {
     demandeurId,
   });
 
-  await prisma.$transaction([
-    prisma.annonce.update({
-      where: { id: reponse.annonceId },
+  const accepte = await prisma.$transaction(async (tx) => {
+    const resultat = await tx.annonce.updateMany({
+      where: {
+        id: reponse.annonceId,
+        auteurId: acteur.id,
+        statut: "ouverte",
+        masquee: false,
+      },
       data: { statut: "reservee" },
-    }),
-    prisma.echange.create({
+    });
+
+    if (resultat.count !== 1) return false;
+
+    await tx.echange.create({
       data: {
         jeton: metier.jeton,
         annonceId: reponse.annonceId,
@@ -46,8 +54,17 @@ export async function accepterReponse(reponseId: string) {
         demandeurId,
         statut: "ouvert",
       },
-    }),
-  ]);
+    });
+
+    return true;
+  });
+
+  if (!accepte) {
+    return {
+      ok: false as const,
+      message: "Cette annonce n’est plus disponible.",
+    };
+  }
 
   redirect(`/echange/${metier.jeton}`);
 }

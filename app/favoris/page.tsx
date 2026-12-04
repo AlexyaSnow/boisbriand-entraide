@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { auth } from "@/auth";
+import { autoriser } from "@/src/lib/autorisation";
 import { prisma } from "@/src/lib/prisma";
 import { FormulaireFavoris } from "@/src/ui/FormulaireFavoris";
 import { langueActuelle } from "@/src/i18n/langue";
@@ -10,8 +10,8 @@ export const dynamic = "force-dynamic";
 export default async function PageFavoris() {
   const langue = await langueActuelle();
   const i = t(langue);
-  const session = await auth();
-  if (!session?.user?.id) {
+  const acteur = await autoriser("participer");
+  if (!acteur?.id) {
     return (
       <main>
         <h1>{i.lieuxTitre}</h1>
@@ -22,7 +22,7 @@ export default async function PageFavoris() {
   }
 
   const rows = await prisma.favoriLieu.findMany({
-    where: { userId: session.user.id },
+    where: { userId: acteur.id },
     orderBy: { createdAt: "asc" },
   });
 

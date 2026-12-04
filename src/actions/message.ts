@@ -22,13 +22,38 @@ export async function posterMessage(jeton: string, formData: FormData) {
     return { ok: false as const, message: "Plus de messages sur ce jeton." };
   }
 
-  await prisma.message.create({
-    data: {
-      echangeId: echange.id,
-      auteurId: acteur.id,
-      texte: valide.texte,
-    },
+  const poste = await prisma.$transaction(async (tx) => {
+    const verrou = await tx.echange.updateMany({
+      where: {
+        id: echange.id,
+        statut: "ouvert",
+        OR: [
+          { offrantId: acteur.id },
+          { demandeurId: acteur.id },
+        ],
+      },
+      data: { statut: "ouvert" },
+    });
+
+    if (verrou.count !== 1) return false;
+
+    await tx.message.create({
+      data: {
+        echangeId: echange.id,
+        auteurId: acteur.id,
+        texte: valide.texte,
+      },
+    });
+
+    return true;
   });
+
+  if (!poste) {
+    return {
+      ok: false as const,
+      message: "Plus de messages sur ce jeton.",
+    };
+  }
 
   revalidatePath(`/echange/${jeton}`);
   return { ok: true as const };

@@ -32,10 +32,24 @@ export async function choisirLieuJeton(jeton: string, formData: FormData) {
   if (!peutEcrire(echange, acteur.id)) {
     return { ok: false as const, message: "Tu ne peux plus changer le lieu." };
   }
-  await prisma.echange.update({
-    where: { jeton },
+  const resultat = await prisma.echange.updateMany({
+    where: {
+      jeton,
+      statut: "ouvert",
+      OR: [
+        { offrantId: acteur.id },
+        { demandeurId: acteur.id },
+      ],
+    },
     data: { pointId, creneauDebut: quand },
   });
+
+  if (resultat.count !== 1) {
+    return {
+      ok: false as const,
+      message: "Tu ne peux plus changer le lieu.",
+    };
+  }
   revalidatePath(`/echange/${jeton}`);
   return { ok: true as const };
 }

@@ -6,6 +6,10 @@ import { cloturer } from "@/src/domain/echange";
 import { prisma } from "@/src/lib/prisma";
 
 export async function cloturerJeton(jeton: string, fin: "remis" | "annule") {
+  if (fin !== "remis" && fin !== "annule") {
+    return { ok: false as const, message: "Statut invalide." };
+  }
+
   const acteur = await autoriser("participer");
   if (!acteur) {
     return { ok: false as const, message: "Connecte-toi." };
@@ -30,16 +34,32 @@ export async function cloturerJeton(jeton: string, fin: "remis" | "annule") {
     fin,
   );
 
-  await prisma.$transaction([
-    prisma.echange.update({
-      where: { jeton },
+  const ferme = await prisma.$transaction(async (tx) => {
+    const resultat = await tx.echange.updateMany({
+      where: {
+        jeton,
+        statut: "ouvert",
+        OR: [
+          { offrantId: acteur.id },
+          { demandeurId: acteur.id },
+        ],
+      },
       data: { statut: suite.statut },
-    }),
-    prisma.annonce.update({
+    });
+
+    if (resultat.count !== 1) return false;
+
+    await tx.annonce.update({
       where: { id: echange.annonceId },
       data: { statut: "fermee" },
-    }),
-  ]);
+    });
+
+    return true;
+  });
+
+  if (!ferme) {
+    return { ok: false as const, message: "Déjà clos." };
+  }
 
   revalidatePath(`/echange/${jeton}`);
   revalidatePath("/mes-echanges");
