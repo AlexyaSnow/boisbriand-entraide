@@ -61,3 +61,15 @@ catalogue depasse les limites actuelles.
 
 Les index specialises et la pagination par curseur
 restent des evolutions possibles.
+
+## Actualisation du 4 décembre 2026
+
+La recherche est déployée en production.
+
+L'introduction de la modération administrative ajoute
+une condition de visibilité : les annonces masquées
+sont exclues des résultats publics.
+
+La pagination et le filtrage ont été validés sur PostgreSQL.
+La recette navigateur exhaustive avec un catalogue volumineux
+reste à compléter.

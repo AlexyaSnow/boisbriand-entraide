@@ -53,3 +53,36 @@ Aucune modification de production avant validation.
 - Exigences supplementaires de conformite.
 - Delegation plus fine que les quatre roles.
 - Evolution du modele de confidentialite.
+
+## Actualisation du 4 décembre 2026
+
+Statut actuel : accepté, implémenté et déployé.
+
+La proposition initiale est conservée pour documenter
+l'évolution de la décision.
+
+Le RBAC repose sur des rôles applicatifs persistés
+dans PostgreSQL, et non sur des rôles de connexion
+PostgreSQL distincts pour chaque utilisateur.
+
+La branche feat/administration-rbac a été fusionnée
+par la Pull Request 23 après réussite de deux contrôles CI.
+
+Version déployée : b3210ca.
+
+Validations :
+
+- 289 tests automatisés réussis lors de la dernière régression.
+- 14 migrations PostgreSQL appliquées.
+- Recette des permissions sur PostgreSQL isolé.
+- Contrôles de confidentialité dans Chromium.
+- Validation du rollback transactionnel.
+- Initialisation idempotente du fondateur.
+- Connexion et tableau de bord administratif validés
+  en production.
+
+Les soumissions exhaustives des formulaires administratifs
+dans le navigateur restent à compléter.
+
+Le fondateur est protégé contre les modifications
+de rôle et les suspensions depuis l'interface.

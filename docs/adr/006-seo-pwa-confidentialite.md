@@ -76,3 +76,25 @@ Le 4 décembre 2026 :
 
 La validation publique et les tests
 d'installabilité restent à effectuer.
+
+## Actualisation du 4 décembre 2026
+
+Statut actuel : accepté et déployé.
+
+Les ressources publiques robots.txt, sitemap.xml et
+manifest.webmanifest ont été vérifiées en production.
+
+Le manifest a été contrôlé dans Chromium.
+L'installation effective sur tous les appareils
+n'est pas revendiquée.
+
+Dernières mesures Lighthouse avant le déploiement RBAC :
+
+- Accessibilité : 100/100.
+- SEO : 100/100.
+- Performance ordinateur : 96/100.
+- Performance mobile : 75/100.
+
+La reprise des optimisations mobiles est reportée
+jusqu'à l'installation du modem Bell.
+La cible mobile reste de 90/100.
