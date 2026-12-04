@@ -107,3 +107,16 @@ export function peutSuspendre(
     cible.statutCompte === "ACTIF"
   );
 }
+
+export function peutReactiver(
+  acteur: Acteur | null,
+  cible: Acteur,
+): boolean {
+  if (!acteur || acteur.id === cible.id) return false;
+
+  return (
+    aPermission(acteur, "suspendre") &&
+    cible.role === "MEMBRE" &&
+    cible.statutCompte === "SUSPENDU"
+  );
+}
