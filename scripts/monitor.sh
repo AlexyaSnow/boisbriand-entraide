@@ -118,6 +118,17 @@ case "$USB_STATUS" in
 esac
 
 echo "Disque=${DISK}% RAM=${MEM}% CPU=${TEMP}C"
+
+DRIVE_STATUS=0
+DRIVE_REPORT="$(bash "$ROOT/scripts/monitor-drive.sh" </dev/null 2>&1)" || DRIVE_STATUS=$?
+
+case "$DRIVE_STATUS" in
+    0) echo "$DRIVE_REPORT" ;;
+    1) warning "$DRIVE_REPORT" ;;
+    2) critical "$DRIVE_REPORT" ;;
+    *) critical "Google Drive : erreur du moniteur" ;;
+esac
+
 echo "Bilan : $ERRORS critique(s), $WARNINGS avertissement(s)"
 
 if (( ERRORS > 0 )); then
