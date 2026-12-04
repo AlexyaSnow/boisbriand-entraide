@@ -24,6 +24,22 @@ const serif = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://entraideboisbriand.com"),
+  applicationName: "Entraide Boisbriand",
+  openGraph: {
+    type: "website",
+    siteName: "Entraide Boisbriand",
+    locale: "fr_CA",
+    title: "Entraide Boisbriand",
+    description: "Une plateforme locale pour offrir, demander et partager.",
+    images: [{
+      url: "/icons/icon-512.png",
+      width: 512,
+      height: 512,
+      alt: "Entraide Boisbriand",
+    }],
+  },
+
   title: "Entraide Boisbriand",
   description:
     "Publier un don ou un besoin et se rejoindre dans un lieu public à Boisbriand.",
