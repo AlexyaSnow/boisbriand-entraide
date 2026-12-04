@@ -1,13 +1,14 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { auth } from "@/auth";
+import { autoriser } from "@/src/lib/autorisation";
 import { creerEchange } from "@/src/domain/echange";
 import { prisma } from "@/src/lib/prisma";
+import { participationAutorisee } from "@/src/lib/participation";
 
 export async function accepterReponse(reponseId: string) {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const acteur = await autoriser("participer");
+  if (!acteur) {
     return { ok: false as const, message: "Connecte-toi." };
   }
 
@@ -15,10 +16,10 @@ export async function accepterReponse(reponseId: string) {
     where: { id: reponseId },
     include: { annonce: true },
   });
-  if (!reponse || reponse.annonce.auteurId !== session.user.id) {
+  if (!reponse || reponse.annonce.auteurId !== acteur.id) {
     return { ok: false as const, message: "Tu ne peux pas accepter cette réponse." };
   }
-  if (reponse.annonce.statut !== "ouverte") {
+  if ((reponse.annonce.masquee || reponse.annonce.statut !== "ouverte")) {
     return { ok: false as const, message: "Cette annonce n’est plus ouverte." };
   }
 
@@ -33,12 +34,22 @@ export async function accepterReponse(reponseId: string) {
     demandeurId,
   });
 
-  await prisma.$transaction([
-    prisma.annonce.update({
-      where: { id: reponse.annonceId },
+  const accepte = await prisma.$transaction(async (tx) => {
+    if (!await participationAutorisee(tx, [acteur.id, autreId])) return false;
+
+    const resultat = await tx.annonce.updateMany({
+      where: {
+        id: reponse.annonceId,
+        auteurId: acteur.id,
+        statut: "ouverte",
+        masquee: false,
+      },
       data: { statut: "reservee" },
-    }),
-    prisma.echange.create({
+    });
+
+    if (resultat.count !== 1) return false;
+
+    await tx.echange.create({
       data: {
         jeton: metier.jeton,
         annonceId: reponse.annonceId,
@@ -46,8 +57,17 @@ export async function accepterReponse(reponseId: string) {
         demandeurId,
         statut: "ouvert",
       },
-    }),
-  ]);
+    });
+
+    return true;
+  });
+
+  if (!accepte) {
+    return {
+      ok: false as const,
+      message: "Cette annonce n’est plus disponible.",
+    };
+  }
 
   redirect(`/echange/${metier.jeton}`);
 }

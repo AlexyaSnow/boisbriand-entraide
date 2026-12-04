@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { auth } from "@/auth";
+import { autoriser } from "@/src/lib/autorisation";
 import { chatAutorise } from "@/src/domain/echange";
 import { POINTS_AUTORISES } from "@/src/domain/points";
 import { prisma } from "@/src/lib/prisma";
@@ -29,27 +29,23 @@ export default async function PageEchange({
   params: Promise<{ jeton: string }>;
 }) {
   const { jeton } = await params;
-  const session = await auth();
-  const echange = await prisma.echange.findUnique({
-    where: { jeton },
+  const acteur = await autoriser("participer");
+  if (!acteur) notFound();
+
+  const echange = await prisma.echange.findFirst({
+    where: {
+      jeton,
+      OR: [
+        { offrantId: acteur.id },
+        { demandeurId: acteur.id },
+      ],
+    },
     include: {
       annonce: true,
       messages: { include: { auteur: true }, orderBy: { createdAt: "asc" } },
     },
   });
   if (!echange) notFound();
-
-  const moi = session?.user?.id;
-  const membre = moi === echange.offrantId || moi === echange.demandeurId;
-  if (!membre) {
-    return (
-      <main>
-        <h1>Jeton privé</h1>
-        <p className="lede">Seuls les deux comptes de cet échange peuvent l’ouvrir.</p>
-        <Link href="/">Retour</Link>
-      </main>
-    );
-  }
 
   const ouvert = chatAutorise({
     jeton: echange.jeton,

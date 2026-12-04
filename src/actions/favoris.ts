@@ -1,18 +1,24 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { auth } from "@/auth";
+import { autoriser } from "@/src/lib/autorisation";
 import { peutAjouterFavori } from "@/src/domain/favoris";
 import { prisma } from "@/src/lib/prisma";
+import { participationAutorisee } from "@/src/lib/participation";
 
 export async function ajouterFavori(formData: FormData) {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const acteur = await autoriser("participer");
+  if (!acteur) {
     return { ok: false as const, message: "Connecte-toi." };
   }
   const pointId = String(formData.get("pointId") ?? "");
-  const deja = await prisma.favoriLieu.findMany({
-    where: { userId: session.user.id },
+  const resultat = await prisma.$transaction(async (tx) => {
+    if (!await participationAutorisee(tx, [acteur.id])) {
+      return { ok: false as const, message: "Compte non autorisé." };
+    }
+
+    const deja = await tx.favoriLieu.findMany({
+    where: { userId: acteur.id },
     select: { pointId: true },
   });
   const test = peutAjouterFavori(
@@ -20,21 +26,36 @@ export async function ajouterFavori(formData: FormData) {
     pointId,
   );
   if (!test.ok) return test;
-  await prisma.favoriLieu.create({
-    data: { userId: session.user.id, pointId },
+  await tx.favoriLieu.create({
+    data: { userId: acteur.id, pointId },
   });
-  revalidatePath("/favoris");
-  return { ok: true as const };
+    return { ok: true as const };
+  });
+
+  if (resultat.ok) revalidatePath("/favoris");
+  return resultat;
 }
 
 export async function retirerFavori(pointId: string) {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const acteur = await autoriser("participer");
+  if (!acteur) {
     return { ok: false as const, message: "Connecte-toi." };
   }
-  await prisma.favoriLieu.deleteMany({
-    where: { userId: session.user.id, pointId },
+  const retire = await prisma.$transaction(async (tx) => {
+    if (!await participationAutorisee(tx, [acteur.id])) {
+      return false;
+    }
+
+    await tx.favoriLieu.deleteMany({
+      where: { userId: acteur.id, pointId },
+    });
+
+    return true;
   });
+
+  if (!retire) {
+    return { ok: false as const, message: "Compte non autorisé." };
+  }
   revalidatePath("/favoris");
   return { ok: true as const };
 }

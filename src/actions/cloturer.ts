@@ -1,19 +1,24 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { auth } from "@/auth";
+import { autoriser } from "@/src/lib/autorisation";
 import { cloturer } from "@/src/domain/echange";
 import { prisma } from "@/src/lib/prisma";
+import { participationAutorisee } from "@/src/lib/participation";
 
 export async function cloturerJeton(jeton: string, fin: "remis" | "annule") {
-  const session = await auth();
-  if (!session?.user?.id) {
+  if (fin !== "remis" && fin !== "annule") {
+    return { ok: false as const, message: "Statut invalide." };
+  }
+
+  const acteur = await autoriser("participer");
+  if (!acteur) {
     return { ok: false as const, message: "Connecte-toi." };
   }
   const echange = await prisma.echange.findUnique({ where: { jeton } });
   if (!echange) return { ok: false as const, message: "Jeton introuvable." };
   const membre =
-    session.user.id === echange.offrantId || session.user.id === echange.demandeurId;
+    acteur.id === echange.offrantId || acteur.id === echange.demandeurId;
   if (!membre) return { ok: false as const, message: "Pas ton jeton." };
   if (echange.statut !== "ouvert") {
     return { ok: false as const, message: "Déjà clos." };
@@ -30,16 +35,34 @@ export async function cloturerJeton(jeton: string, fin: "remis" | "annule") {
     fin,
   );
 
-  await prisma.$transaction([
-    prisma.echange.update({
-      where: { jeton },
+  const ferme = await prisma.$transaction(async (tx) => {
+    if (!await participationAutorisee(tx, [acteur.id])) return false;
+
+    const resultat = await tx.echange.updateMany({
+      where: {
+        jeton,
+        statut: "ouvert",
+        OR: [
+          { offrantId: acteur.id },
+          { demandeurId: acteur.id },
+        ],
+      },
       data: { statut: suite.statut },
-    }),
-    prisma.annonce.update({
+    });
+
+    if (resultat.count !== 1) return false;
+
+    await tx.annonce.update({
       where: { id: echange.annonceId },
       data: { statut: "fermee" },
-    }),
-  ]);
+    });
+
+    return true;
+  });
+
+  if (!ferme) {
+    return { ok: false as const, message: "Déjà clos." };
+  }
 
   revalidatePath(`/echange/${jeton}`);
   revalidatePath("/mes-echanges");

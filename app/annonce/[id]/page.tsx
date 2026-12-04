@@ -1,13 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { auth } from "@/auth";
-import { estAdmin } from "@/src/domain/admin";
+import { autoriser } from "@/src/lib/autorisation";
 import { langueActuelle } from "@/src/i18n/langue";
 import { t } from "@/src/i18n/textes";
 import { prisma } from "@/src/lib/prisma";
 import { BoutonRepondre } from "@/src/ui/BoutonRepondre";
 import { BoutonAccepter } from "@/src/ui/BoutonAccepter";
-import { BoutonSupprimer } from "@/src/ui/BoutonSupprimer";
+import { BoutonMasquer } from "@/src/ui/BoutonMasquer";
 import { Galerie } from "@/src/ui/Galerie";
 
 export default async function PageAnnonce({
@@ -18,8 +17,8 @@ export default async function PageAnnonce({
   const { id } = await params;
   const langue = await langueActuelle();
   const i = t(langue);
-  const session = await auth();
-  const admin = estAdmin(session?.user?.email, process.env.ADMIN_EMAILS || "");
+  const acteur = await autoriser("participer");
+  const admin = Boolean(await autoriser("moderer"));
 
   const annonce = await prisma.annonce.findUnique({
     where: { id },
@@ -28,9 +27,9 @@ export default async function PageAnnonce({
       echange: true,
     },
   });
-  if (!annonce) notFound();
+  if (!annonce || annonce.masquee) notFound();
 
-  const moi = session?.user?.id;
+  const moi = acteur?.id;
   const estAuteur = Boolean(moi && moi === annonce.auteurId);
   const deja = moi
     ? annonce.reponses.find((r) => r.auteurId === moi)
@@ -58,8 +57,16 @@ export default async function PageAnnonce({
 
       {annonce.echange ? (
         <p className="ok">
-          Jeton créé.{" "}
-          <Link href={`/echange/${annonce.echange.jeton}`}>Ouvrir l’échange</Link>
+          {moi && (
+            moi === annonce.echange.offrantId ||
+            moi === annonce.echange.demandeurId
+          ) ? (
+            <Link href={`/echange/${annonce.echange.jeton}`}>
+              Ouvrir l’échange
+            </Link>
+          ) : (
+            "Cette annonce fait déjà l’objet d’un échange."
+          )}
         </p>
       ) : !moi ? (
         <Link className="btn btn-primary" href="/connexion">
@@ -95,7 +102,7 @@ export default async function PageAnnonce({
 
       {admin ? (
         <div style={{ marginTop: "1.5rem" }}>
-          <BoutonSupprimer id={annonce.id} />
+          <BoutonMasquer id={annonce.id} />
         </div>
       ) : null}
     </main>

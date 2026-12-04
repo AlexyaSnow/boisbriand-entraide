@@ -2,6 +2,8 @@ import { readFile } from "fs/promises";
 import { createHash } from "node:crypto";
 import path from "path";
 import { NextResponse } from "next/server";
+import { prisma } from "@/src/lib/prisma";
+import { autoriser } from "@/src/lib/autorisation";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +29,62 @@ export async function GET(
   );
 
   try {
+    const original = fichier.replace(/-sm\.webp$/i, ".webp");
+    const miniature = original.replace(/\.webp$/i, "-sm.webp");
+
+    const urls = [...new Set(
+      [fichier, original, miniature].map(
+        nom => `/media/annonces/${nom}`,
+      ),
+    )];
+
+    const correspondance = {
+      OR: [
+        { photoUrl: { in: urls } },
+        { photos: { hasSome: urls } },
+      ],
+    };
+
+    const visible = await prisma.annonce.findFirst({
+      where: {
+        masquee: false,
+        ...correspondance,
+      },
+      select: { id: true },
+    });
+
+    if (!visible) {
+      const acteur = await autoriser("participer");
+
+      const privee = acteur
+        ? await prisma.annonce.findFirst({
+            where: {
+              AND: [
+                correspondance,
+                {
+                  echange: {
+                    is: {
+                      OR: [
+                        { offrantId: acteur.id },
+                        { demandeurId: acteur.id },
+                      ],
+                    },
+                  },
+                },
+              ],
+            },
+            select: { id: true },
+          })
+        : null;
+
+      if (!privee) {
+        return new NextResponse("absente", {
+          status: 404,
+          headers: { "Cache-Control": "no-store" },
+        });
+      }
+    }
+
     const data = await readFile(cible);
     const extension = path.extname(fichier).slice(1).toLowerCase();
 
@@ -35,7 +93,7 @@ export async function GET(
 
     const headers = {
       "Content-Type": TYPES[extension],
-      "Cache-Control": "public, max-age=86400",
+      "Cache-Control": "private, no-cache, must-revalidate",
       "ETag": etag,
       "X-Content-Type-Options": "nosniff",
     };
