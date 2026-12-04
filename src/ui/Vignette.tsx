@@ -1,5 +1,3 @@
-"use client";
-
 export function Vignette({
   src,
   grande,
