@@ -13,7 +13,7 @@ export async function repondreAnnonce(
   }
 
   const annonce = await prisma.annonce.findUnique({ where: { id: annonceId } });
-  if (!annonce || annonce.statut !== "ouverte") {
+  if (!annonce || (annonce.masquee || annonce.statut !== "ouverte")) {
     return { ok: false, message: "Cette annonce n’est plus ouverte." };
   }
   if (annonce.auteurId === acteur.id) {

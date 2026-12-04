@@ -19,6 +19,16 @@ export async function administrerCompte(
   commande: Commande,
   motifBrut: string,
 ) {
+  if (
+    typeof acteurId !== "string" ||
+    typeof cibleId !== "string" ||
+    typeof motifBrut !== "string" ||
+    !commande ||
+    typeof commande !== "object"
+  ) {
+    return { ok: false as const, message: "Demande invalide." };
+  }
+
   const motif = motifBrut.trim();
 
   if (

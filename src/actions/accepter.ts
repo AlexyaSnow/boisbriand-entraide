@@ -18,7 +18,7 @@ export async function accepterReponse(reponseId: string) {
   if (!reponse || reponse.annonce.auteurId !== acteur.id) {
     return { ok: false as const, message: "Tu ne peux pas accepter cette réponse." };
   }
-  if (reponse.annonce.statut !== "ouverte") {
+  if ((reponse.annonce.masquee || reponse.annonce.statut !== "ouverte")) {
     return { ok: false as const, message: "Cette annonce n’est plus ouverte." };
   }
 
