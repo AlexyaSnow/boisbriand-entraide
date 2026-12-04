@@ -45,3 +45,16 @@ effectivement configures dans PostgreSQL.
 Une copie externe des sauvegardes reste necessaire.
 La surveillance locale ne remplace pas une surveillance
 externe capable de detecter une panne complete du Pi.
+
+## Renforcement de la surveillance — 2026-12-03
+
+Une defaillance de l'endpoint de sante ne doit plus
+interrompre les autres controles du moniteur.
+
+Les incidents sont comptabilises avant le bilan final.
+
+Le moniteur verifie egalement les empreintes SHA-256
+de la sauvegarde automatique la plus recente.
+
+La verification d'integrite ne remplace pas un test
+de restauration.

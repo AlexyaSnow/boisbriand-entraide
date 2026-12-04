@@ -2,12 +2,7 @@
 
 set -Eeuo pipefail
 
-# Verification applicative PostgreSQL
-if ! curl -fsS --max-time 10 \
-    http://127.0.0.1:3000/api/health >/dev/null; then
-    echo "CRITICAL: Endpoint PostgreSQL indisponible"
-    exit 1
-fi
+
 
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -25,6 +20,12 @@ warning() {
     echo "WARNING: $*"
     WARNINGS=$((WARNINGS + 1))
 }
+
+# Verification applicative PostgreSQL
+if ! curl -fsS --max-time 10 \
+    http://127.0.0.1:3000/api/health >/dev/null; then
+    critical "Endpoint PostgreSQL indisponible"
+fi
 
 for service in entraide cloudflared docker; do
     if ! systemctl is-active --quiet "$service"; then
@@ -89,6 +90,13 @@ if [[ -z "$LATEST" || ! -s "$LATEST/SHA256SUMS" ||
       ! -s "$LATEST/uploads.tar.gz" ]]; then
     critical "Sauvegarde valide non trouvee"
 else
+    if ! (
+        cd "$LATEST"
+        sha256sum --status -c SHA256SUMS
+    ); then
+        critical "Integrite de la sauvegarde compromise"
+    fi
+
     AGE=$(( ($(date +%s) - $(stat -c %Y "$LATEST/SHA256SUMS")) / 3600 ))
 
     if (( AGE >= 48 )); then
@@ -98,7 +106,29 @@ else
     fi
 fi
 
+# Surveillance du stockage USB
+USB_STATUS=0
+USB_REPORT="$(bash "$ROOT/scripts/monitor-usb.sh" </dev/null 2>&1)" || USB_STATUS=$?
+
+case "$USB_STATUS" in
+    0) echo "$USB_REPORT" ;;
+    1) warning "$USB_REPORT" ;;
+    2) critical "$USB_REPORT" ;;
+    *) critical "Erreur inattendue du moniteur USB : $USB_STATUS - $USB_REPORT" ;;
+esac
+
 echo "Disque=${DISK}% RAM=${MEM}% CPU=${TEMP}C"
+
+DRIVE_STATUS=0
+DRIVE_REPORT="$(bash "$ROOT/scripts/monitor-drive.sh" </dev/null 2>&1)" || DRIVE_STATUS=$?
+
+case "$DRIVE_STATUS" in
+    0) echo "$DRIVE_REPORT" ;;
+    1) warning "$DRIVE_REPORT" ;;
+    2) critical "$DRIVE_REPORT" ;;
+    *) critical "Google Drive : erreur du moniteur" ;;
+esac
+
 echo "Bilan : $ERRORS critique(s), $WARNINGS avertissement(s)"
 
 if (( ERRORS > 0 )); then

@@ -1,0 +1,14 @@
+[Unit]
+Description=Sauvegarde chiffree Entraide Google Drive
+After=network-online.target entraide-backup.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=akatsuki
+Environment=HOME=/home/akatsuki
+WorkingDirectory=/home/akatsuki/boisbriand-entraide
+ExecStart=/bin/bash /home/akatsuki/boisbriand-entraide/scripts/backup-drive.sh
+TimeoutStartSec=1800
+UMask=0077
+NoNewPrivileges=true

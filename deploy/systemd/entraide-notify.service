@@ -1,0 +1,14 @@
+[Unit]
+Description=Notifications de surveillance Entraide
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=akatsuki
+Environment=HOME=/home/akatsuki
+WorkingDirectory=/home/akatsuki/boisbriand-entraide
+ExecStart=/bin/bash /home/akatsuki/boisbriand-entraide/scripts/notify-monitor.sh
+TimeoutStartSec=300
+UMask=0077
+NoNewPrivileges=true
