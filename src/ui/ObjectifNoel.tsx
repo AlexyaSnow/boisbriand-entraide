@@ -32,9 +32,10 @@ export function ObjectifNoel({
   langue: Langue;
 }) {
   const i = t(langue);
-  const [reste, setReste] = useState(() => decoupe(FIN - Date.now()));
+  const [reste, setReste] = useState(() => decoupe(0));
 
   useEffect(() => {
+    setReste(decoupe(FIN - Date.now()));
     const id = setInterval(() => setReste(decoupe(FIN - Date.now())), 1000);
     return () => clearInterval(id);
   }, []);
