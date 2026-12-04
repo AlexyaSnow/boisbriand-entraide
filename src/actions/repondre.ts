@@ -4,6 +4,7 @@ import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { autoriser } from "@/src/lib/autorisation";
 import { prisma } from "@/src/lib/prisma";
+import { participationAutorisee } from "@/src/lib/participation";
 
 export async function repondreAnnonce(
   annonceId: string,
@@ -23,6 +24,8 @@ export async function repondreAnnonce(
 
   try {
     const creee = await prisma.$transaction(async (tx) => {
+    if (!await participationAutorisee(tx, [acteur.id])) return false;
+
       const verrou = await tx.annonce.updateMany({
         where: {
           id: annonceId,

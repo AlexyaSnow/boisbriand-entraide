@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { autoriser } from "@/src/lib/autorisation";
 import { peutEcrire, validerMessage } from "@/src/domain/message";
 import { prisma } from "@/src/lib/prisma";
+import { participationAutorisee } from "@/src/lib/participation";
 
 export async function posterMessage(jeton: string, formData: FormData) {
   const acteur = await autoriser("participer");
@@ -23,6 +24,8 @@ export async function posterMessage(jeton: string, formData: FormData) {
   }
 
   const poste = await prisma.$transaction(async (tx) => {
+    if (!await participationAutorisee(tx, [acteur.id])) return false;
+
     const verrou = await tx.echange.updateMany({
       where: {
         id: echange.id,

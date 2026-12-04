@@ -4,6 +4,7 @@ import { autoriser } from "@/src/lib/autorisation";
 import { validerAnnonce } from "@/src/domain/annonce";
 import { validerPhoto } from "@/src/domain/photo";
 import { prisma } from "@/src/lib/prisma";
+import { participationAutorisee } from "@/src/lib/participation";
 import { enregistrerPhoto } from "@/src/lib/stockage-photo";
 
 const MAX_PHOTOS = 5;
@@ -15,6 +16,10 @@ export async function publierAnnonce(
   const acteur = await autoriser("participer");
   if (!acteur) {
     return { ok: false, message: "Connecte-toi avec Google pour publier." };
+  }
+
+  if (type !== "offre" && type !== "besoin") {
+    return { ok: false, message: "Type invalide." };
   }
 
   const valide = validerAnnonce({
@@ -47,7 +52,12 @@ export async function publierAnnonce(
   }
 
   try {
-    await prisma.annonce.create({
+    const creee = await prisma.$transaction(async (tx) => {
+      if (!await participationAutorisee(tx, [acteur.id])) {
+        return false;
+      }
+
+      await tx.annonce.create({
       data: {
         type,
         titre: valide.titre,
@@ -58,11 +68,18 @@ export async function publierAnnonce(
         auteurId: acteur.id,
       },
     });
+      return true;
+    });
+
+    if (!creee) {
+      return { ok: false, message: "Compte non autorisé." };
+    }
+
     return { ok: true };
   } catch {
     return {
       ok: false,
-      message: "La base ne répond pas. Vérifie que Docker tourne.",
+      message: "La publication est temporairement indisponible.",
     };
   }
 }

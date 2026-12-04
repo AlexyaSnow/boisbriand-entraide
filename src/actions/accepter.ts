@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { autoriser } from "@/src/lib/autorisation";
 import { creerEchange } from "@/src/domain/echange";
 import { prisma } from "@/src/lib/prisma";
+import { participationAutorisee } from "@/src/lib/participation";
 
 export async function accepterReponse(reponseId: string) {
   const acteur = await autoriser("participer");
@@ -34,6 +35,8 @@ export async function accepterReponse(reponseId: string) {
   });
 
   const accepte = await prisma.$transaction(async (tx) => {
+    if (!await participationAutorisee(tx, [acteur.id, autreId])) return false;
+
     const resultat = await tx.annonce.updateMany({
       where: {
         id: reponse.annonceId,

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { autoriser } from "@/src/lib/autorisation";
 import { cloturer } from "@/src/domain/echange";
 import { prisma } from "@/src/lib/prisma";
+import { participationAutorisee } from "@/src/lib/participation";
 
 export async function cloturerJeton(jeton: string, fin: "remis" | "annule") {
   if (fin !== "remis" && fin !== "annule") {
@@ -35,6 +36,8 @@ export async function cloturerJeton(jeton: string, fin: "remis" | "annule") {
   );
 
   const ferme = await prisma.$transaction(async (tx) => {
+    if (!await participationAutorisee(tx, [acteur.id])) return false;
+
     const resultat = await tx.echange.updateMany({
       where: {
         jeton,

@@ -6,6 +6,7 @@ import { validerCreneau } from "@/src/domain/creneau";
 import { peutEcrire } from "@/src/domain/message";
 import { estPointAutorise } from "@/src/domain/points";
 import { prisma } from "@/src/lib/prisma";
+import { participationAutorisee } from "@/src/lib/participation";
 
 export async function choisirLieuJeton(jeton: string, formData: FormData) {
   const acteur = await autoriser("participer");
@@ -32,7 +33,12 @@ export async function choisirLieuJeton(jeton: string, formData: FormData) {
   if (!peutEcrire(echange, acteur.id)) {
     return { ok: false as const, message: "Tu ne peux plus changer le lieu." };
   }
-  const resultat = await prisma.echange.updateMany({
+  const resultat = await prisma.$transaction(async (tx) => {
+    if (!await participationAutorisee(tx, [acteur.id])) {
+      return { count: 0 };
+    }
+
+    return tx.echange.updateMany({
     where: {
       jeton,
       statut: "ouvert",
@@ -42,6 +48,8 @@ export async function choisirLieuJeton(jeton: string, formData: FormData) {
       ],
     },
     data: { pointId, creneauDebut: quand },
+  });
+
   });
 
   if (resultat.count !== 1) {

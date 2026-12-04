@@ -40,3 +40,21 @@ les utilisateurs concernes dans un ordre stable.
 La politique de stockage externe et les courses
 entre suspension et actions communautaires
 restent a verifier avant deploiement.
+
+### Concurrence des actions communautaires
+
+Les mutations communautaires vérifient de nouveau les
+permissions dans leur transaction PostgreSQL, après
+verrouillage des comptes concernés.
+
+Les verrous utilisateurs sont acquis dans un ordre stable.
+Une acceptation exige également un répondant actif.
+
+Les échanges existants restent accessibles aux participants
+actifs selon les règles métier. Une suspension ne supprime
+ni les annonces, ni les échanges, ni les messages.
+
+Les fichiers préparés avant une publication refusée peuvent
+subsister dans le stockage. Leur nettoyage constitue une
+opération distincte. Les médias sans annonce autorisée ne
+sont pas distribués par la route applicative.
