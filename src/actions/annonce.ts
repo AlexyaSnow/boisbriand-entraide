@@ -1,6 +1,6 @@
 "use server";
 
-import { auth } from "@/auth";
+import { autoriser } from "@/src/lib/autorisation";
 import { validerAnnonce } from "@/src/domain/annonce";
 import { validerPhoto } from "@/src/domain/photo";
 import { prisma } from "@/src/lib/prisma";
@@ -12,8 +12,8 @@ export async function publierAnnonce(
   type: "offre" | "besoin",
   formData: FormData,
 ): Promise<{ ok: true } | { ok: false; message: string }> {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const acteur = await autoriser("participer");
+  if (!acteur) {
     return { ok: false, message: "Connecte-toi avec Google pour publier." };
   }
 
@@ -55,7 +55,7 @@ export async function publierAnnonce(
         detail: String(formData.get("detail") ?? "").trim(),
         photoUrl: photos[0] ?? null,
         photos,
-        auteurId: session.user.id,
+        auteurId: acteur.id,
       },
     });
     return { ok: true };

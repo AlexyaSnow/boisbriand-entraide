@@ -1,13 +1,13 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { auth } from "@/auth";
+import { autoriser } from "@/src/lib/autorisation";
 import { creerEchange } from "@/src/domain/echange";
 import { prisma } from "@/src/lib/prisma";
 
 export async function accepterReponse(reponseId: string) {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const acteur = await autoriser("participer");
+  if (!acteur) {
     return { ok: false as const, message: "Connecte-toi." };
   }
 
@@ -15,7 +15,7 @@ export async function accepterReponse(reponseId: string) {
     where: { id: reponseId },
     include: { annonce: true },
   });
-  if (!reponse || reponse.annonce.auteurId !== session.user.id) {
+  if (!reponse || reponse.annonce.auteurId !== acteur.id) {
     return { ok: false as const, message: "Tu ne peux pas accepter cette réponse." };
   }
   if (reponse.annonce.statut !== "ouverte") {

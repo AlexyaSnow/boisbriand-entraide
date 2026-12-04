@@ -1,19 +1,19 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { auth } from "@/auth";
+import { autoriser } from "@/src/lib/autorisation";
 import { cloturer } from "@/src/domain/echange";
 import { prisma } from "@/src/lib/prisma";
 
 export async function cloturerJeton(jeton: string, fin: "remis" | "annule") {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const acteur = await autoriser("participer");
+  if (!acteur) {
     return { ok: false as const, message: "Connecte-toi." };
   }
   const echange = await prisma.echange.findUnique({ where: { jeton } });
   if (!echange) return { ok: false as const, message: "Jeton introuvable." };
   const membre =
-    session.user.id === echange.offrantId || session.user.id === echange.demandeurId;
+    acteur.id === echange.offrantId || acteur.id === echange.demandeurId;
   if (!membre) return { ok: false as const, message: "Pas ton jeton." };
   if (echange.statut !== "ouvert") {
     return { ok: false as const, message: "Déjà clos." };
