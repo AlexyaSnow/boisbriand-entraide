@@ -101,6 +101,7 @@ model VerificationToken {
 }
 
 model Annonce {
+  masquee   Boolean       @default(false)
   id        String        @id @default(cuid())
   type      TypeAnnonce
   titre     String

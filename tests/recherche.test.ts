@@ -68,7 +68,7 @@ describe("Recherche des annonces", () => {
       categorie: "vetement",
     }));
     expect(r.where).toEqual({
-      statut: "ouverte",
+      statut: "ouverte", masquee: false,
       type: "offre",
       categorie: "vetement",
     });

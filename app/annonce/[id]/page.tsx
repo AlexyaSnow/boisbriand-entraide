@@ -28,7 +28,7 @@ export default async function PageAnnonce({
       echange: true,
     },
   });
-  if (!annonce) notFound();
+  if (!annonce || annonce.masquee) notFound();
 
   const moi = session?.user?.id;
   const estAuteur = Boolean(moi && moi === annonce.auteurId);

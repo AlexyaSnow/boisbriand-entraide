@@ -51,6 +51,7 @@ export function construireRequete(
 ) {
   const where: Prisma.AnnonceWhereInput = {
     statut: "ouverte",
+    masquee: false,
   };
 
   if (recherche.type) {
