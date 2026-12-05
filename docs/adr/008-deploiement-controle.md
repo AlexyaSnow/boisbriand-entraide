@@ -56,3 +56,20 @@ validee avant activation.
 
 Le deploiement automatique reste desactive
 jusqu'a la qualification operationnelle.
+
+## Evolution du contrat d'integrite
+
+Le format 1 conserve le perimetre historique.
+Le format 2 ajoute les moteurs Prisma inventories.
+
+Les nouvelles constructions produisent le format 2.
+Les anciennes references restent verifiables selon
+leur contrat historique.
+
+La recette a confirme la correspondance des deux
+binaires natifs avec les archives de l'editeur,
+sans signature cryptographique independante.
+
+Un test de regression a detecte un partage de
+dictionnaire mutable. La construction du manifeste
+utilise desormais une copie independante.
