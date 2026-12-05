@@ -156,7 +156,8 @@ class Confinement:
         ])
 
         def executer(nom, commande, timeout):
-            print("CD_" + nom, flush=True)
+            if nom != "CACHE_NPM":
+                print("CD_" + nom, flush=True)
 
             resultat = subprocess.run(
                 args + ["--"] + commande,
@@ -174,7 +175,12 @@ class Confinement:
             print(resultat.stdout, flush=True)
             resultat.check_returncode()
 
-        for fichier in fichiers:
+        fichiers = list(fichiers)
+        total = len(fichiers)
+
+        print(f"CD_CACHE_NPM 0/{total}", flush=True)
+
+        for index, fichier in enumerate(fichiers, 1):
             executer(
                 "CACHE_NPM",
                 NPM + [
@@ -184,6 +190,12 @@ class Confinement:
                 ],
                 120
             )
+
+            if index % 25 == 0 or index == total:
+                print(
+                    f"CD_CACHE_NPM {index}/{total}",
+                    flush=True
+                )
 
         executer(
             "INSTALLATION",
@@ -205,17 +217,40 @@ class Confinement:
             180
         )
 
-        destination = (
-            self.source / "node_modules/@prisma/engines"
+        executer(
+            "MOTEURS",
+            [
+                "/usr/bin/python3",
+                "-c",
+                """
+import shutil
+import sys
+from pathlib import Path
+
+destination = Path("/workspace/node_modules/@prisma/engines")
+
+for dossier in (destination, *destination.parents):
+    if dossier.is_symlink():
+        raise ValueError("Lien dossier moteur interdit")
+
+if not destination.is_dir():
+    raise ValueError("Dossier moteurs absent")
+
+for nom in sys.argv[1:]:
+    if Path(nom).name != nom:
+        raise ValueError("Nom moteur invalide")
+
+    cible = destination / nom
+
+    if cible.is_symlink():
+        raise ValueError("Lien moteur interdit")
+
+    shutil.copy2(Path("/moteurs") / nom, cible)
+""",
+                *configuration["moteurs"]
+            ],
+            120
         )
-
-        for nom in configuration["moteurs"]:
-            cible = destination / nom
-
-            if cible.is_symlink():
-                raise ValueError("Lien moteur interdit")
-
-            shutil.copy2(binaires / nom, cible)
 
         executer(
             "TESTS_JAVASCRIPT",
