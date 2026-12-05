@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -14,4 +17,6 @@ jobs:
           node-version: "22"
       - run: npm ci
       - run: npm test
+      - run: python3 -m unittest discover -s tests/deploiement -v
       - run: npm run build
+      - run: npx tsc --noEmit
