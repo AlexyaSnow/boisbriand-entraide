@@ -73,3 +73,20 @@ sans signature cryptographique independante.
 Un test de regression a detecte un partage de
 dictionnaire mutable. La construction du manifeste
 utilise desormais une copie independante.
+
+## Durcissement operationnel
+
+La copie des moteurs Prisma est effectuee dans
+le confinement, sans partage du reseau.
+
+Les nouvelles livraisons exigent le format 2
+du manifeste.
+
+La progression du cache npm est synthetisee
+par groupes de 25 archives.
+
+Une unite systemd de recuperation est preparee
+pour verifier le pointeur avant le demarrage.
+
+Le test de confinement couvre explicitement
+la nouvelle operation de copie.

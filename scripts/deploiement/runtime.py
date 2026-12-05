@@ -103,6 +103,9 @@ def main():
             node
         )
 
+        if manifeste.get("format") != 2:
+            raise ValueError("Format de livraison obsolete")
+
         enregistrer(racine, version, manifeste)
         relier_persistance(version, production)
 

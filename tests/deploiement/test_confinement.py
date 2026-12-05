@@ -150,7 +150,23 @@ class ConfinementTests(unittest.TestCase):
 
         self.c.construire()
 
-        self.assertEqual(run.call_count, 7)
+        self.assertEqual(run.call_count, 8)
+
+        copies = [
+            appel.args[0]
+            for appel in run.call_args_list
+            if any(
+                "/workspace/node_modules/@prisma/engines" in str(arg)
+                and "shutil.copy2" in str(arg)
+                for arg in appel.args[0]
+            )
+        ]
+
+        self.assertEqual(len(copies), 1)
+        self.assertIn("--unshare-all", copies[0])
+        self.assertNotIn("--share-net", copies[0])
+        self.assertIn("/moteurs", copies[0])
+
 
         for appel in run.call_args_list:
             args = appel.args[0]

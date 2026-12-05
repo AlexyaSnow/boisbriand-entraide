@@ -60,3 +60,25 @@ def restaurer_pointeur(racine):
     # Ne pas confirmer le rollback avant validation
     # effective du processus applicatif.
     return "POINTEUR_RESTAURE"
+
+
+def main():
+    from scripts.deploiement.manifestes import (
+        verifier_version_persistante
+    )
+
+    racine = Path.home() / "entraide-livraisons"
+
+    resultat = restaurer_pointeur(racine)
+
+    active = (racine / "active").resolve(strict=True)
+
+    if not verifier_version_persistante(racine, active):
+        raise ValueError("Reference de demarrage invalide")
+
+    print(resultat, flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
