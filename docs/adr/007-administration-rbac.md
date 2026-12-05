@@ -86,3 +86,77 @@ dans le navigateur restent à compléter.
 
 Le fondateur est protégé contre les modifications
 de rôle et les suspensions depuis l'interface.
+
+## Analyse architecturale complémentaire — 2026-12-05
+
+### Problématique : préservation des invariants
+
+Le modèle d'autorisation doit rester cohérent lorsque
+des utilisateurs ou des administrateurs effectuent
+des opérations concurrentes.
+
+### Comparaison qualitative des alternatives
+
+| Critère | Liste de courriels | RBAC externe | RBAC applicatif |
+|---|---|---|---|
+| Délégation | Limitée | Configurable | Quatre rôles explicites |
+| Dépendance externe | Faible | Supplémentaire | Infrastructure existante |
+| Audit métier | À construire | Intégration nécessaire | Intégré aux opérations |
+| Atomicité avec les données | À construire | Coordination nécessaire | Transactions PostgreSQL |
+| Maintenance | Simple initialement | Selon le fournisseur | Politique et tests internes |
+
+### Propriétés de sécurité
+
+| Propriété | Exigence | Preuve disponible |
+|---|---|---|
+| Moindre privilège | Refuser les opérations interdites | Intégration RBAC |
+| Atomicité | Annuler une opération interrompue | Recette de rollback |
+| Idempotence | Ne pas dupliquer une initialisation | Recette fondateur |
+| Unicité | Refuser un second fondateur | Recette fondateur |
+| Concurrence | Préserver la cohérence des opérations | Intégration RBAC |
+| Réversibilité | Restaurer une annonce masquée | Intégration RBAC |
+
+### Analyse transactionnelle
+
+Une vérification d'autorisation effectuée uniquement
+avant une transaction peut devenir obsolète si l'état
+de l'utilisateur change avant l'écriture.
+
+Les transactions et les mécanismes de verrouillage
+réduisent ce risque dans les opérations couvertes.
+
+L'audit transactionnel permet de conserver une
+correspondance entre une modification réussie et sa trace.
+
+Il ne constitue pas pour autant un journal inviolable
+face à un administrateur de la base de données.
+
+### Validation et limites
+
+Les scénarios observés démontrent les comportements
+testés, notamment le rollback, l'idempotence et
+la concurrence.
+
+Ils ne constituent pas une preuve formelle de sécurité
+pour toutes les combinaisons d'opérations possibles.
+
+### Conditions de réévaluation
+
+- Échec d'un test d'autorisation ou d'atomicité.
+- Incohérence entre modification métier et audit.
+- Besoin de délégation entre plusieurs organismes.
+- Besoin d'une granularité supérieure aux quatre rôles.
+
+### Preuves expérimentales
+
+- [Matrice expérimentale](../jalon3/validation-experimentale.md)
+- [Rollback](../jalon3/preuves/atomicite-rbac.md)
+- [Initialisation](../jalon3/preuves/fondateur-validation.md)
+- [Concurrence](../jalon3/preuves/integration-rbac.md)
+- [Tests PostgreSQL](../../tests/integration/rbac-postgres.ts)
+
+### Apprentissage transférable
+
+L'autorisation ne doit pas être considérée comme une
+simple condition d'affichage. Elle participe à la
+cohérence transactionnelle du domaine métier.

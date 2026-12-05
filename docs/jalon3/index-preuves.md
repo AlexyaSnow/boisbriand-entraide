@@ -19,3 +19,17 @@ artefacts permettant leur examen indépendant.
 Les comptes rendus retrospectifs ne remplacent pas
 les transcriptions authentiques. Les commandes
 historiques manquantes ne sont pas inventees.
+
+## Lecture architecturale
+
+| Décision | Problématique |
+|---|---|
+| [ADR 004](../adr/004-maintenance-autonome.md) | Fiabilité et récupération |
+| [ADR 005](../adr/005-recherche-annonces.md) | Complexité et passage à l'échelle |
+| [ADR 006](../adr/006-seo-pwa-confidentialite.md) | Visibilité et confidentialité |
+| [ADR 007](../adr/007-administration-rbac.md) | Intégrité transactionnelle |
+
+Les analyses complémentaires distinguent les observations,
+les objectifs et les protocoles expérimentaux proposés.
+
+[Reproduction contrôlée Git](reproduction-git.md).

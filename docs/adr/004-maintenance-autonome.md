@@ -73,3 +73,58 @@ Depuis cette décision :
 
 La restauration intégrale de l'application et la surveillance
 externe indépendante restent à valider.
+
+## Analyse architecturale complémentaire — 2026-12-05
+
+### Problématique : fiabilité et récupération
+
+La disponibilité immédiate et la capacité de récupération
+constituent deux propriétés distinctes. Un service peut
+répondre correctement sans disposer de sauvegardes fiables.
+
+### Comparaison qualitative des alternatives
+
+| Critère | Maintenance manuelle | Cloud géré | Automatisation locale |
+|---|---|---|---|
+| Régularité des opérations | Dépend de l'opérateur | Selon le service | Planification automatisée |
+| Contrôle des données | Local | Selon le fournisseur | Local avec copies externes |
+| Charge opérationnelle | Élevée | Partiellement déléguée | Automatisation à maintenir |
+| Coûts | Temps humain | Abonnement potentiel | Matériel et exploitation |
+| Dépendance externe | Faible | Forte | Partielle |
+
+Cette comparaison est qualitative. Aucun coût total
+comparatif n'a été mesuré.
+
+### Objectifs de résilience
+
+| Indicateur | Objectif | État démontré |
+|---|---|---|
+| Disponibilité | 99,9 % | Non mesurée à long terme |
+| RPO | 1 heure | Non atteint par la seule sauvegarde quotidienne |
+| RTO | 30 minutes | Non démontré pour une restauration intégrale |
+
+Une sauvegarde quotidienne implique une fenêtre nominale
+pouvant atteindre 24 heures entre deux sauvegardes réussies.
+Un échec de sauvegarde peut augmenter cette fenêtre.
+
+### Conditions de réévaluation
+
+- RPO observé supérieur à l'objectif.
+- Restauration intégrale dépassant le RTO.
+- Disponibilité mesurée inférieure à 99,9 %.
+- Saturation durable des ressources matérielles.
+
+Ces conditions sont des critères proposés pour le suivi,
+et non des résultats expérimentaux acquis.
+
+### Preuves et ressources
+
+- [Sauvegardes USB](../infrastructure/sauvegardes-usb.md)
+- [Sauvegardes Drive](../infrastructure/sauvegardes-drive.md)
+- [Bilan de maintenance](../infrastructure/bilan-2026-12-03.md)
+
+### Apprentissage transférable
+
+La réussite d'une sauvegarde ne démontre pas la capacité
+de restauration. Une stratégie de résilience doit être
+évaluée par des exercices de récupération indépendants.

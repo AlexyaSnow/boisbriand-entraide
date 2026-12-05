@@ -73,3 +73,61 @@ sont exclues des résultats publics.
 La pagination et le filtrage ont été validés sur PostgreSQL.
 La recette navigateur exhaustive avec un catalogue volumineux
 reste à compléter.
+
+## Analyse architecturale complémentaire — 2026-12-05
+
+### Problématique : passage à l'échelle
+
+La recherche doit préserver les règles de visibilité
+tout en limitant les données transférées au navigateur.
+
+### Comparaison qualitative des alternatives
+
+| Critère | Navigateur | PostgreSQL | Moteur externe |
+|---|---|---|---|
+| Catalogue complet | Chargement supplémentaire | Requête serveur | Index dédié |
+| Confidentialité | Filtrage serveur préalable requis | Conditions intégrées aux requêtes | Synchronisation des règles requise |
+| Pagination | Limitée aux données disponibles | Native | Selon le moteur |
+| Maintenance | Simple à petite échelle | Infrastructure existante | Service supplémentaire |
+| Pertinence avancée | Limitée | Extensible | Généralement spécialisée |
+
+### Analyse algorithmique
+
+Une recherche par parcours complet peut nécessiter
+l'examen d'un nombre de lignes proportionnel à la taille
+du catalogue.
+
+La pagination par décalage peut également nécessiter
+le traitement de lignes précédant la page demandée.
+
+Le coût réel dépend toutefois des index, du plan
+d'exécution, de la sélectivité et du volume des données.
+Aucune complexité mesurée de la requête actuelle
+n'est revendiquée.
+
+Le tri secondaire par identifiant stabilise l'ordre
+pour un état donné du catalogue. Il ne garantit pas
+une pagination immuable lorsque les données changent.
+
+### Protocole proposé pour la réévaluation
+
+1. Générer des catalogues synthétiques de tailles croissantes.
+2. Mesurer plusieurs recherches représentatives.
+3. Examiner les plans avec EXPLAIN ANALYZE.
+4. Comparer les latences médianes et au 95e percentile.
+5. Évaluer les index spécialisés et la pagination par curseur.
+
+Un seuil exploratoire de 200 ms au 95e percentile
+pour la requête SQL est proposé comme signal de révision.
+Ce seuil reste à valider selon les besoins réels.
+
+### Preuves
+
+- [Tests unitaires](../../tests/recherche.test.ts)
+- [Intégration PostgreSQL](../../tests/integration/recherche-postgres.ts)
+- [Modération et recherche](../../tests/moderation-recherche.test.ts)
+
+### Apprentissage transférable
+
+Une architecture simple peut être préférable tant que
+les mesures ne justifient pas une complexité supplémentaire.
