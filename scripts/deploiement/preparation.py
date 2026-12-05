@@ -7,6 +7,7 @@ import tempfile
 
 from pathlib import Path
 
+from scripts.deploiement.confinement import Confinement
 from scripts.deploiement.integrite import construire, verifier
 from scripts.deploiement.livraison import sql_identique
 from scripts.deploiement.journal import synchroniser_dossier
@@ -97,38 +98,9 @@ def preparer(depot, releases, active, sha, node):
         if not sql_identique(active, version):
             raise ValueError("Contrat SQL incompatible")
 
-        commande(
-            ["npm", "ci"],
-            version, env, 900
-        )
-
-        commande(
-            ["npx", "--no-install", "prisma", "generate"],
-            version, env, 180
-        )
-
-        commande(
-            ["npm", "test"],
-            version, env, 300
-        )
-
-        commande(
-            [
-                "python3", "-m", "unittest",
-                "discover", "-s", "tests/deploiement", "-v"
-            ],
-            version, env, 180
-        )
-
-        commande(
-            ["npm", "run", "build"],
-            version, env, 600
-        )
-
-        commande(
-            ["npx", "--no-install", "tsc", "--noEmit"],
-            version, env, 300
-        )
+        Confinement(
+            node, espace, version, home
+        ).construire()
 
         (version / ".revision").write_text(sha + "\n")
 

@@ -1,0 +1,8 @@
+{
+  "moteurs": {
+    "libquery_engine-linux-arm64-openssl-3.0.x.so.node": "3de76598179b95c6910e28547ee3af9236d978cd3e0917b63a3b531f84bfb8d0",
+    "schema-engine-linux-arm64-openssl-3.0.x": "95ebf7a1c1b2378d66c9e0974e929736344381f82e0a1fb1b9a7e7fef91cef22"
+  },
+  "plateforme": "linux-arm64-openssl-3.0.x",
+  "version": "6.19.3"
+}

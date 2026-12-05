@@ -6,3 +6,8 @@ public/annonces/*
 !public/annonces/.gitkeep
 Amazon AWS/
 *.csv
+
+# Artefacts de compilation
+__pycache__/
+*.py[cod]
+*.tsbuildinfo

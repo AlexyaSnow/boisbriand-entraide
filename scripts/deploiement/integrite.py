@@ -58,7 +58,50 @@ def inventaire(version):
 
     return resultat
 
-def construire(version, revision):
+
+def inventaire_moteurs(version):
+    version = Path(version)
+    resultat = {}
+
+    for relatif in (
+        "node_modules/@prisma/engines",
+        "node_modules/.prisma/client"
+    ):
+        dossier = version / relatif
+
+        courant = version
+
+        for composant in Path(relatif).parts:
+            courant = courant / composant
+
+            if courant.is_symlink():
+                raise ValueError("Lien dossier moteur interdit")
+
+        if not dossier.is_dir():
+            continue
+
+        for fichier in sorted(dossier.rglob("*")):
+            if fichier.is_symlink():
+                raise ValueError("Lien moteur interdit")
+
+            if not (
+                "query_engine" in fichier.name
+                or "schema-engine" in fichier.name
+            ):
+                continue
+
+            if fichier.is_symlink():
+                raise ValueError("Lien moteur interdit")
+
+            if fichier.is_file():
+                resultat[
+                    fichier.relative_to(version).as_posix()
+                ] = empreinte(fichier)
+
+    return resultat
+
+
+def construire(version, revision, format_manifeste=2):
     version = Path(version)
 
     if not SHA.fullmatch(revision):
@@ -67,20 +110,37 @@ def construire(version, revision):
     if (version / ".revision").read_text().strip() != revision:
         raise ValueError("Revision incoherente")
 
+    if type(format_manifeste) is not int:
+        raise ValueError("Format invalide")
+
+    if format_manifeste not in (1, 2):
+        raise ValueError("Format inconnu")
+
+    fichiers = dict(inventaire(version))
+
+    if format_manifeste == 2:
+        fichiers.update(inventaire_moteurs(version))
+
     return {
-        "format": 1,
+        "format": format_manifeste,
         "revision": revision,
-        "fichiers": inventaire(version),
+        "fichiers": fichiers,
     }
+
 
 def verifier(version, manifeste, revision):
     if not isinstance(manifeste, dict):
         return False
 
     try:
-        return construire(version, revision) == manifeste
-    except (OSError, ValueError):
+        return construire(
+            version,
+            revision,
+            manifeste.get("format")
+        ) == manifeste
+    except (OSError, ValueError, TypeError):
         return False
+
 
 def charger(chemin):
     return json.loads(Path(chemin).read_text())
