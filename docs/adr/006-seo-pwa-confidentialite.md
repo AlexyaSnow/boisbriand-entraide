@@ -98,3 +98,57 @@ Dernières mesures Lighthouse avant le déploiement RBAC :
 La reprise des optimisations mobiles est reportée
 jusqu'à l'installation du modem Bell.
 La cible mobile reste de 90/100.
+
+## Analyse architecturale complémentaire — 2026-12-05
+
+### Problématique : visibilité et confidentialité
+
+La découvrabilité publique et le contrôle des accès
+répondent à des objectifs différents.
+
+### Comparaison qualitative des alternatives
+
+| Critère | Next.js natif | Bibliothèque PWA | Cloudflare seul |
+|---|---|---|---|
+| Intégration au code | Directe | Dépend de la bibliothèque | Configuration externe |
+| Maintenance | Conventions du framework | Dépendance supplémentaire | Configuration du fournisseur |
+| Fonctionnement hors ligne | Non implémenté ici | Possible | Non garanti |
+| Confidentialité | Autorisation applicative requise | Autorisation applicative requise | Autorisation applicative requise |
+
+### Séparation des responsabilités
+
+- Le sitemap facilite la découverte des pages publiques.
+- Les directives robots expriment une politique d'indexation.
+- Le manifest décrit les propriétés de l'application.
+- Les contrôles serveur déterminent les accès autorisés.
+
+Aucune de ces métadonnées ne constitue une autorisation
+d'accès ni une garantie de confidentialité.
+
+### Interprétation des mesures
+
+Le dernier audit avant le déploiement RBAC indique
+96/100 sur ordinateur et 75/100 sur mobile.
+
+La cible mobile de 90/100 n'est donc pas atteinte.
+
+Ces résultats caractérisent les conditions de mesure
+utilisées. Ils ne permettent pas d'attribuer la différence
+au réseau, au processeur ou au JavaScript isolément.
+
+### Conditions de réévaluation
+
+- Performance mobile durablement inférieure à 90/100.
+- LCP supérieur à 2,5 secondes dans le protocole retenu.
+- TBT supérieur à 200 ms dans les audits de laboratoire.
+- Apparition d'un besoin fonctionnel hors ligne.
+- Défaut d'autorisation sur une route personnelle.
+
+Les mesures devront être répétées dans des conditions
+comparables avant toute attribution causale.
+
+### Apprentissage transférable
+
+Une métrique synthétique oriente le diagnostic.
+Elle ne remplace ni l'analyse des causes ni les tests
+de sécurité fonctionnels.

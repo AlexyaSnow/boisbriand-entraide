@@ -140,3 +140,97 @@ la qualité de la livraison dans son ensemble.
 - [Décisions architecturales](../docs/adr/).
 - [GitHub Projects](https://github.com/users/AlexyaSnow/projects/4).
 - [Pull Requests](https://github.com/AlexyaSnow/boisbriand-entraide/pulls?q=is%3Apr+is%3Amerged).
+
+
+## Complément analytique — 5 décembre 2026
+
+### Fiabilité : que démontre réellement un succès ?
+
+Une réponse HTTP 200 confirme une réponse du service,
+mais ne démontre pas son intégrité transactionnelle.
+La distinction entre indicateurs et objectifs de service,
+formalisée dans [Google SRE][sre], éclaire cette limite.
+
+Les expériences PostgreSQL ont vérifié l'atomicité,
+l'idempotence, l'unicité et la concurrence dans des
+scénarios définis. La [matrice expérimentale][matrice]
+distingue ces résultats des propriétés encore non démontrées.
+
+**Enseignement :** tester une fonctionnalité ne suffit pas ;
+il faut également vérifier les invariants qu'elle doit préserver.
+
+### Abstraction : masquer la complexité ne la supprime pas
+
+PostgreSQL fournit un [verrou transactionnel][postgres]
+dont la fonction retourne le type void. Prisma distingue
+la récupération de résultats de leur simple exécution
+dans son [contrat d'interface][prisma].
+
+Le remplacement de $queryRaw par $executeRaw,
+suivi de cinq contrôles réussis, étaye le diagnostic
+d'une incompatibilité entre ces contrats.
+
+**Enseignement :** lorsqu'une abstraction échoue,
+examiner les interfaces entre les couches avant
+de multiplier les corrections empiriques.
+
+[Analyse de l'incident et preuves][incident].
+
+### Performance : confronter l'hypothèse aux mesures
+
+| Indicateur | Avant Bell | Après Bell |
+|---|---:|---:|
+| Performance mobile | 75 | 73 |
+| Performance bureau | 96 | 98 |
+| TBT mobile (ms) | 1405,5 | 1727,5 |
+
+Le [Total Blocking Time][tbt] quantifie les portions
+bloquantes des tâches longues du thread principal.
+
+L'amélioration mobile attendue n'a pas été observée.
+Les objectifs restent non atteints malgré le changement
+de réseau. Un audit par condition et les changements
+système interdisent toutefois une attribution causale.
+
+**Enseignement :** une hypothèse plausible doit rester
+révisable. Les prochaines expériences isoleront les
+coûts JavaScript, l'hydratation et la mise en page.
+
+[Protocole, résultats et empreintes][bell].
+
+### Intelligence artificielle : proposition ou démonstration ?
+
+L'assistance IA accélère la formulation des solutions,
+mais leur plausibilité ne garantit pas leur validité.
+
+Proposition, expérience, observation et interprétation
+constituent quatre étapes distinctes. Les erreurs
+rencontrées imposent de vérifier les contrats techniques
+et les résultats plutôt que d'accepter automatiquement
+les recommandations.
+
+**Enseignement :** conserver le jugement humain
+et rendre les décisions vérifiables.
+
+### Synthèse
+
+La qualité logicielle repose autant sur les propriétés
+démontrées que sur les fonctionnalités livrées.
+Le prochain jalon devra prolonger cette démarche :
+restauration intégrale, surveillance indépendante
+et optimisation mobile mesurable.
+
+[Index des preuves][index] ·
+[Invariants métier][invariants] ·
+[Reproduction Git][git].
+
+[sre]: https://sre.google/sre-book/service-level-objectives/
+[postgres]: https://www.postgresql.org/docs/16/explicit-locking.html
+[prisma]: https://www.prisma.io/docs/orm/v6/prisma-client/using-raw-sql/raw-queries
+[tbt]: https://developer.chrome.com/docs/lighthouse/performance/lighthouse-total-blocking-time
+[matrice]: ../docs/jalon3/validation-experimentale.md
+[incident]: ../docs/jalon3/analyse-prisma.md
+[bell]: ../docs/performance/2026-12-05-audit-bell.md
+[index]: ../docs/jalon3/index-preuves.md
+[invariants]: ../docs/jalon3/invariants-metier.md
+[git]: ../docs/jalon3/reproduction-git.md
