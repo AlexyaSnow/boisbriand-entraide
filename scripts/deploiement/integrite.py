@@ -58,6 +58,38 @@ def inventaire(version):
 
     return resultat
 
+
+def inventaire_moteurs(version):
+    version = Path(version)
+    resultat = {}
+
+    for relatif in (
+        "node_modules/@prisma/engines",
+        "node_modules/.prisma/client"
+    ):
+        dossier = version / relatif
+
+        if not dossier.is_dir():
+            continue
+
+        for fichier in sorted(dossier.rglob("*")):
+            if not (
+                "query_engine" in fichier.name
+                or "schema-engine" in fichier.name
+            ):
+                continue
+
+            if fichier.is_symlink():
+                raise ValueError("Lien moteur interdit")
+
+            if fichier.is_file():
+                resultat[
+                    fichier.relative_to(version).as_posix()
+                ] = empreinte(fichier)
+
+    return resultat
+
+
 def construire(version, revision):
     version = Path(version)
 
@@ -70,7 +102,7 @@ def construire(version, revision):
     return {
         "format": 1,
         "revision": revision,
-        "fichiers": inventaire(version),
+        "fichiers": {**inventaire(version), **inventaire_moteurs(version)},
     }
 
 def verifier(version, manifeste, revision):
