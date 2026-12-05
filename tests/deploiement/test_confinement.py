@@ -49,15 +49,67 @@ class ConfinementTests(unittest.TestCase):
         i = args.index("--cap-drop")
         self.assertEqual(args[i + 1], "ALL")
 
+    def montages(self, args):
+        return [
+            (args[i], args[i + 1], args[i + 2])
+            for i in range(len(args) - 2)
+            if args[i] in ("--bind", "--ro-bind")
+        ]
+
     def test_absence_montages_sensibles(self):
         args = self.c.arguments()
+        montages = self.montages(args)
 
-        for nom in (
-            "/run/docker.sock",
-            "/var/run/docker.sock",
-            str(Path.home())
-        ):
-            self.assertNotIn(nom, args)
+        for mode, source, destination in montages:
+            self.assertFalse(
+                source == "/home"
+                or source.startswith("/home/")
+            )
+
+            for nom in (
+                "/run/docker.sock",
+                "/var/run/docker.sock"
+            ):
+                self.assertNotEqual(source, nom)
+                self.assertNotEqual(destination, nom)
+
+        self.assertIn(
+            ("--bind", "/laboratoire/home", "/build-home"),
+            montages
+        )
+
+    def test_home_independant_du_contexte(self):
+        for home in ("/home/akatsuki", "/build-home"):
+            with self.subTest(home=home):
+                with patch(
+                    "pathlib.Path.home",
+                    return_value=Path(home)
+                ):
+                    self.test_absence_montages_sensibles()
+
+    def test_montages_ecriture_limites(self):
+        montages = self.montages(self.c.arguments())
+
+        destinations = {
+            destination
+            for mode, source, destination in montages
+            if mode == "--bind"
+        }
+
+        self.assertEqual(
+            destinations,
+            {"/workspace", "/build-home", "/npm-cache"}
+        )
+
+    def test_distribution_node_lecture_seule(self):
+        self.assertIn(
+            (
+                "--ro-bind",
+                "/laboratoire/node",
+                "/opt/node"
+            ),
+            self.montages(self.c.arguments())
+        )
 
     @patch("subprocess.run")
     def test_execution_stricte(self, run):
