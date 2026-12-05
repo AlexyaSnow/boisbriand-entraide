@@ -27,11 +27,10 @@ class ConfinementTests(unittest.TestCase):
         self.assertIn("--unshare-all", args)
         self.assertNotIn("--share-net", args)
 
+
     def test_reseau_explicite(self):
-        self.assertIn(
-            "--share-net",
+        with self.assertRaises(ValueError):
             self.c.arguments(reseau=True)
-        )
 
     def test_environnement_nettoye(self):
         args = self.c.arguments()
@@ -133,44 +132,54 @@ class ConfinementTests(unittest.TestCase):
 
         self.assertEqual(run.call_count, 1)
 
-    @patch.object(Confinement, "executer")
-    def test_separation_phases(self, run):
+
+    @patch(
+        "scripts.deploiement.confinement.moteurs"
+    )
+    @patch(
+        "scripts.deploiement.confinement.approvisionner"
+    )
+    @patch("subprocess.run")
+    def test_construction_hors_ligne(
+        self, run, approvisionner, moteurs
+    ):
+        approvisionner.return_value = ["test.tgz"]
+        moteurs.return_value = {"moteurs": {}}
+
+        run.return_value.stdout = "OK"
+
         self.c.construire()
 
-        appels = run.call_args_list
+        self.assertEqual(run.call_count, 7)
 
-        reseau = [
-            a for a in appels
-            if a.kwargs.get("reseau", False)
-        ]
+        for appel in run.call_args_list:
+            args = appel.args[0]
+            self.assertNotIn("--share-net", args)
+            self.assertNotIn("postinstall.js", args)
 
-        self.assertEqual(len(appels), 9)
-        self.assertEqual(len(reseau), 2)
         self.assertIn(
-            "--ignore-scripts",
-            reseau[0].args[0]
-        )
-        self.assertIn(
-            "postinstall.js",
-            reseau[1].args[0][-1]
+            "--offline", run.call_args_list[1].args[0]
         )
 
-    @patch.object(Confinement, "executer")
-    def test_arret_sur_echec(self, run):
+    @patch(
+        "scripts.deploiement.confinement.moteurs"
+    )
+    @patch(
+        "scripts.deploiement.confinement.approvisionner"
+    )
+    @patch("subprocess.run")
+    def test_arret_sur_echec(
+        self, run, approvisionner, moteurs
+    ):
+        approvisionner.return_value = ["test.tgz"]
+        moteurs.return_value = {"moteurs": {}}
+
         run.side_effect = RuntimeError("Echec")
 
         with self.assertRaises(RuntimeError):
             self.c.construire()
 
         self.assertEqual(run.call_count, 1)
-
-    @patch.object(Confinement, "executer")
-    def test_installation_hors_ligne(self, run):
-        self.c.construire()
-        appel = run.call_args_list[2]
-
-        self.assertIn("--offline", appel.args[0])
-        self.assertFalse(appel.kwargs["reseau"])
 
 
 if __name__ == "__main__":

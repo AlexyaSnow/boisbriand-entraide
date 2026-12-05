@@ -5,6 +5,10 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from scripts.deploiement.approvisionnement import (
+    approvisionner, moteurs
+)
+
 
 NPM = [
     "/opt/node/bin/node",
@@ -109,7 +113,7 @@ class Confinement:
                 args.extend(["--ro-bind", nom, nom])
 
         if reseau:
-            args.append("--share-net")
+            raise ValueError("Reseau interdit")
 
         return args
 
@@ -125,80 +129,122 @@ class Confinement:
             check=True
         )
 
-    def construire(self):
-        phases = [
-            (
-                "VERIFICATION",
-                NPM + ["--version"],
-                30, False
-            ),
-            (
-                "APPROVISIONNEMENT_NPM",
-                NPM + [
-                    "ci", "--ignore-scripts",
-                    "--no-audit", "--no-fund"
-                ],
-                900, True
-            ),
-            (
-                "INSTALLATION_HORS_LIGNE",
-                NPM + [
-                    "ci", "--offline",
-                    "--ignore-scripts",
-                    "--no-audit", "--no-fund"
-                ],
-                900, False
-            ),
-            (
-                "APPROVISIONNEMENT_PRISMA",
-                [
-                    "/opt/node/bin/node",
-                    "node_modules/@prisma/engines/"
-                    "scripts/postinstall.js"
-                ],
-                300, True
-            ),
-            (
-                "GENERATION_PRISMA",
-                [
-                    "/opt/node/bin/node",
-                    "node_modules/prisma/build/index.js",
-                    "generate"
-                ],
-                180, False
-            ),
-            (
-                "TESTS_JAVASCRIPT",
-                NPM + ["test"],
-                300, False
-            ),
-            (
-                "TESTS_PYTHON",
-                [
-                    "/usr/bin/python3",
-                    "-m", "unittest", "discover",
-                    "-s", "tests/deploiement", "-v"
-                ],
-                180, False
-            ),
-            (
-                "COMPILATION",
-                NPM + ["run", "build"],
-                600, False
-            ),
-            (
-                "TYPESCRIPT",
-                [
-                    "/opt/node/bin/node",
-                    "node_modules/typescript/bin/tsc",
-                    "--noEmit"
-                ],
-                300, False
-            )
-        ]
 
-        for nom, args, delai, reseau in phases:
+    def construire(self):
+        archives = self.espace / "archives"
+        binaires = self.espace / "moteurs"
+
+        configuration = moteurs(
+            self.source,
+            binaires,
+            Path.home() / "entraide-ressources/prisma"
+        )
+
+        fichiers = approvisionner(
+            self.source, archives
+        )
+
+        args = self.arguments(False)
+
+        args.extend([
+            "--ro-bind", str(archives), "/archives",
+            "--ro-bind", str(binaires), "/moteurs",
+            "--setenv", "PRISMA_SCHEMA_ENGINE_BINARY",
+            "/moteurs/schema-engine-linux-arm64-openssl-3.0.x",
+            "--setenv", "PRISMA_QUERY_ENGINE_LIBRARY",
+            "/moteurs/libquery_engine-linux-arm64-openssl-3.0.x.so.node"
+        ])
+
+        def executer(nom, commande, timeout):
             print("CD_" + nom, flush=True)
-            self.executer(
-                args, delai, reseau=reseau
+
+            resultat = subprocess.run(
+                args + ["--"] + commande,
+                cwd=self.espace,
+                env={
+                    "PATH": "/usr/bin:/bin",
+                    "LANG": "C.UTF-8"
+                },
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                timeout=timeout
             )
+
+            print(resultat.stdout, flush=True)
+            resultat.check_returncode()
+
+        for fichier in fichiers:
+            executer(
+                "CACHE_NPM",
+                NPM + [
+                    "cache", "add",
+                    "/archives/" + fichier,
+                    "--offline", "--ignore-scripts"
+                ],
+                120
+            )
+
+        executer(
+            "INSTALLATION",
+            NPM + [
+                "ci", "--offline",
+                "--ignore-scripts",
+                "--no-audit", "--no-fund"
+            ],
+            900
+        )
+
+        executer(
+            "GENERATION_PRISMA",
+            [
+                "/opt/node/bin/node",
+                "node_modules/prisma/build/index.js",
+                "generate"
+            ],
+            180
+        )
+
+        destination = (
+            self.source / "node_modules/@prisma/engines"
+        )
+
+        for nom in configuration["moteurs"]:
+            cible = destination / nom
+
+            if cible.is_symlink():
+                raise ValueError("Lien moteur interdit")
+
+            shutil.copy2(binaires / nom, cible)
+
+        executer(
+            "TESTS_JAVASCRIPT",
+            NPM + ["test"],
+            300
+        )
+
+        executer(
+            "TESTS_PYTHON",
+            [
+                "/usr/bin/python3",
+                "-m", "unittest", "discover",
+                "-s", "tests/deploiement", "-v"
+            ],
+            180
+        )
+
+        executer(
+            "COMPILATION",
+            NPM + ["run", "build"],
+            600
+        )
+
+        executer(
+            "TYPESCRIPT",
+            [
+                "/opt/node/bin/node",
+                "node_modules/typescript/bin/tsc",
+                "--noEmit"
+            ],
+            300
+        )
