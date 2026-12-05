@@ -33,3 +33,10 @@ Les analyses complémentaires distinguent les observations,
 les objectifs et les protocoles expérimentaux proposés.
 
 [Reproduction contrôlée Git](reproduction-git.md).
+
+## Audit complémentaire du 5 décembre
+
+- [Comparaison Lighthouse après migration Bell](../performance/2026-12-05-audit-bell.md).
+- [Complément analytique du blogue](../../blog/2026-12-04-developpement.md).
+
+Les huit empreintes des journaux techniques et rapports Lighthouse ont été comparées aux sources locales sans divergence détectée.
