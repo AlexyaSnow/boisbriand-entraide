@@ -6,6 +6,10 @@ import sys
 from pathlib import Path
 
 from scripts.deploiement.agent import executer
+from scripts.deploiement.manifestes import (
+    enregistrer, verifier_version_persistante
+)
+
 from scripts.deploiement.controleur import (
     evaluer, journal
 )
@@ -99,6 +103,7 @@ def main():
             node
         )
 
+        enregistrer(racine, version, manifeste)
         relier_persistance(version, production)
 
         return version, manifeste
@@ -121,6 +126,11 @@ def main():
         )
 
     def health():
+        version = (racine / "active").resolve(strict=True)
+
+        if not verifier_version_persistante(racine, version):
+            return False
+
         return attendre_sante(
             "entraide",
             (racine / "active").resolve(strict=True),
