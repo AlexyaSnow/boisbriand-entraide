@@ -33,10 +33,21 @@ class MonitorTests(unittest.TestCase):
         self.home = self.root / "home"
         self.home.mkdir()
 
+        self.thermal = self.root / "temperature"
+        self.thermal.write_text("45000\n")
+
+        self.meminfo = self.root / "meminfo"
+        self.meminfo.write_text(
+            "MemTotal: 4000000 kB\n"
+            "MemAvailable: 3000000 kB\n"
+        )
+
         self.env = os.environ.copy()
         self.env.update({
             "PATH": f"{self.bin}:{os.environ['PATH']}",
             "HOME": str(self.home),
+            "ENTRAIDE_THERMAL_FILE": str(self.thermal),
+            "ENTRAIDE_MEMINFO_FILE": str(self.meminfo),
             "ENTRAIDE_TEST_MODE": "1",
             "MOCK_MOUNT": "0",
             "MOCK_UUID":
@@ -177,6 +188,107 @@ exit "$MOCK_RCLONE_RC"
         )
 
         output = self.run_monitor("monitor.sh", 1)
+
+        self.assertIn(
+            "Integrite de la sauvegarde compromise",
+            output,
+        )
+
+
+    def prepare_valid_archive(self):
+        archive = (
+            self.home
+            / "backups/entraide/automatiques"
+            / archive_name(60)
+        )
+
+        archive.mkdir(parents=True)
+
+        manifest = []
+
+        for name, data in (
+            ("database.dump", b"db"),
+            ("uploads.tar.gz", b"files"),
+        ):
+            (archive / name).write_bytes(data)
+
+            digest = hashlib.sha256(data).hexdigest()
+            manifest.append(f"{digest}  {name}")
+
+        (archive / "SHA256SUMS").write_text(
+            "\n".join(manifest) + "\n"
+        )
+
+        state = self.home / ".local/state/entraide"
+        state.mkdir(parents=True)
+
+        (state / "drive-success").write_text(
+            f"{archive.name}\n{int(time.time())}\n"
+        )
+
+        return archive
+
+    def test_thermal_normal(self):
+        self.prepare_valid_archive()
+        self.thermal.write_text("45000")
+        output = self.run_monitor("monitor.sh", 0)
+        self.assertIn("CPU=45C", output)
+
+    def test_thermal_warning(self):
+        self.prepare_valid_archive()
+        self.thermal.write_text("70000")
+        output = self.run_monitor("monitor.sh", 0)
+        self.assertIn(
+            "WARNING: Temperature CPU : 70 C", output
+        )
+
+    def test_thermal_critical(self):
+        self.prepare_valid_archive()
+        self.thermal.write_text("80000")
+        output = self.run_monitor("monitor.sh", 1)
+        self.assertIn(
+            "CRITICAL: Temperature CPU : 80 C", output
+        )
+
+    def test_thermal_missing(self):
+        self.prepare_valid_archive()
+        self.thermal.unlink()
+        output = self.run_monitor("monitor.sh", 0)
+        self.assertIn(
+            "WARNING: Temperature CPU indisponible",
+            output,
+        )
+        self.assertIn("OK : sauvegarde locale", output)
+
+    def test_thermal_unreadable(self):
+        self.prepare_valid_archive()
+        self.thermal.unlink()
+        self.thermal.mkdir()
+        output = self.run_monitor("monitor.sh", 0)
+        self.assertIn(
+            "WARNING: Temperature CPU indisponible",
+            output,
+        )
+
+    def test_thermal_invalid(self):
+        self.prepare_valid_archive()
+        self.thermal.write_text("invalide")
+        output = self.run_monitor("monitor.sh", 0)
+        self.assertIn(
+            "WARNING: Temperature CPU indisponible",
+            output,
+        )
+
+    def test_thermal_missing_corrupt_archive(self):
+        archive = self.prepare_valid_archive()
+        self.thermal.unlink()
+        (archive / "database.dump").write_bytes(b"corrupt")
+
+        output = self.run_monitor("monitor.sh", 1)
+
+        self.assertIn(
+            "Temperature CPU indisponible", output
+        )
 
         self.assertIn(
             "Integrite de la sauvegarde compromise",
