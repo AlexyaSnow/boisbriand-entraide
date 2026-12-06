@@ -18,5 +18,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: python3 -m unittest discover -s tests/deploiement -v
+      - name: Tests de maintenance
+        run: python3 -m unittest discover -s tests/maintenance -v
       - run: npm run build
       - run: npx tsc --noEmit
