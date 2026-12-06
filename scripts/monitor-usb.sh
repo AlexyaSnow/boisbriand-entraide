@@ -46,20 +46,20 @@ if [ -z "$LATEST" ]; then
     exit 2
 fi
 
-STAMP=$(date -d \
-    "${LATEST:0:4}-${LATEST:4:2}-${LATEST:6:2} ${LATEST:9:2}:${LATEST:11:2}:${LATEST:13:2}" \
-    +%s)
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-AGE=$(( ($(date +%s) - STAMP) / 3600 ))
+FRESH_STATUS=0
+FRESH_REPORT="$(python3 "$SCRIPT_DIR/fraicheur.py" \
+    "$LATEST")" || FRESH_STATUS=$?
 
-if [ "$AGE" -ge 48 ]; then
-    echo "CRITIQUE : sauvegarde USB ancienne de ${AGE}h"
+if (( FRESH_STATUS >= 2 )); then
+    echo "CRITIQUE : USB $FRESH_REPORT"
     exit 2
 fi
 
-if [ "$AGE" -ge 26 ] || [ "$USAGE" -ge 80 ]; then
-    echo "AVERTISSEMENT : USB=${USAGE}% age=${AGE}h"
+if (( FRESH_STATUS == 1 || USAGE >= 80 )); then
+    echo "AVERTISSEMENT : USB=${USAGE}% $FRESH_REPORT"
     exit 1
 fi
 
-echo "OK : USB=${USAGE}% sauvegarde=${LATEST} age=${AGE}h"
+echo "OK : USB=${USAGE}% $FRESH_REPORT"

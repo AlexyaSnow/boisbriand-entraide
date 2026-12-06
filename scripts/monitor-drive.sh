@@ -20,22 +20,11 @@ if [[ ! "$NAME" =~ ^[0-9]{8}-[0-9]{6}$ ]] ||
     exit 2
 fi
 
-NOW=$(date +%s)
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-if (( STAMP > NOW )); then
-    echo "Google Drive : horodatage invalide"
-    exit 2
-fi
-
-AGE=$(( (NOW - STAMP) / 3600 ))
-
-if (( AGE >= 48 )); then
-    echo "Google Drive : sauvegarde critique, age=${AGE}h"
-    exit 2
-elif (( AGE >= 26 )); then
-    echo "Google Drive : sauvegarde ancienne, age=${AGE}h"
-    exit 1
-fi
+FRESH_STATUS=0
+FRESH_REPORT="$(python3 "$SCRIPT_DIR/fraicheur.py" \
+    "$NAME" "$STAMP")" || FRESH_STATUS=$?
 
 if [ "${ENTRAIDE_TEST_MODE:-0}" != 1 ]; then
     RESULT=$(systemctl show entraide-backup-drive.service \
@@ -47,4 +36,8 @@ if [ "${ENTRAIDE_TEST_MODE:-0}" != 1 ]; then
     fi
 fi
 
-echo "OK : Google Drive=$NAME age=${AGE}h"
+case "$FRESH_STATUS" in
+    0) echo "OK : Google Drive $FRESH_REPORT" ;;
+    1) echo "Google Drive : avertissement $FRESH_REPORT"; exit 1 ;;
+    *) echo "Google Drive : critique $FRESH_REPORT"; exit 2 ;;
+esac

@@ -63,7 +63,7 @@ MEM="$(awk '
 /^MemTotal:/ {total=$2}
 /^MemAvailable:/ {available=$2}
 END {printf "%d", 100*(total-available)/total}
-' /proc/meminfo)"
+' "${ENTRAIDE_MEMINFO_FILE:-/proc/meminfo}")"
 
 if (( MEM >= 95 )); then
     critical "Memoire utilisee a ${MEM}%"
@@ -71,13 +71,21 @@ elif (( MEM >= 85 )); then
     warning "Memoire utilisee a ${MEM}%"
 fi
 
-TEMP="$(awk '{print int($1/1000)}' \
-    /sys/class/thermal/thermal_zone0/temp)"
+THERMAL_FILE="${ENTRAIDE_THERMAL_FILE:-/sys/class/thermal/thermal_zone0/temp}"
+TEMP="N/D"
 
-if (( TEMP >= 80 )); then
-    critical "Temperature CPU : ${TEMP} C"
-elif (( TEMP >= 70 )); then
-    warning "Temperature CPU : ${TEMP} C"
+if RAW_TEMP="$(cat "$THERMAL_FILE" 2>/dev/null)" &&
+   [[ "$RAW_TEMP" =~ ^-?[0-9]{1,6}$ ]]; then
+
+    TEMP="$(awk -v value="$RAW_TEMP" 'BEGIN {print int(value/1000)}')"
+
+    if (( TEMP >= 80 )); then
+        critical "Temperature CPU : ${TEMP} C"
+    elif (( TEMP >= 70 )); then
+        warning "Temperature CPU : ${TEMP} C"
+    fi
+else
+    warning "Temperature CPU indisponible"
 fi
 
 DEST="$HOME/backups/entraide/automatiques"
@@ -97,13 +105,16 @@ else
         critical "Integrite de la sauvegarde compromise"
     fi
 
-    AGE=$(( ($(date +%s) - $(stat -c %Y "$LATEST/SHA256SUMS")) / 3600 ))
+    FRESH_STATUS=0
+    FRESH_REPORT="$(python3 "$ROOT/scripts/fraicheur.py" \
+        "$(basename "$LATEST")")" || FRESH_STATUS=$?
 
-    if (( AGE >= 48 )); then
-        critical "Sauvegarde ancienne : ${AGE} heures"
-    elif (( AGE >= 26 )); then
-        warning "Sauvegarde ancienne : ${AGE} heures"
-    fi
+    case "$FRESH_STATUS" in
+        0) echo "OK : sauvegarde locale $FRESH_REPORT" ;;
+        1) warning "Sauvegarde locale : $FRESH_REPORT" ;;
+        *) critical "Sauvegarde locale : $FRESH_REPORT" ;;
+    esac
+
 fi
 
 # Surveillance du stockage USB
