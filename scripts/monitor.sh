@@ -97,13 +97,16 @@ else
         critical "Integrite de la sauvegarde compromise"
     fi
 
-    AGE=$(( ($(date +%s) - $(stat -c %Y "$LATEST/SHA256SUMS")) / 3600 ))
+    FRESH_STATUS=0
+    FRESH_REPORT="$(python3 "$ROOT/scripts/fraicheur.py" \
+        "$(basename "$LATEST")")" || FRESH_STATUS=$?
 
-    if (( AGE >= 48 )); then
-        critical "Sauvegarde ancienne : ${AGE} heures"
-    elif (( AGE >= 26 )); then
-        warning "Sauvegarde ancienne : ${AGE} heures"
-    fi
+    case "$FRESH_STATUS" in
+        0) echo "OK : sauvegarde locale $FRESH_REPORT" ;;
+        1) warning "Sauvegarde locale : $FRESH_REPORT" ;;
+        *) critical "Sauvegarde locale : $FRESH_REPORT" ;;
+    esac
+
 fi
 
 # Surveillance du stockage USB
