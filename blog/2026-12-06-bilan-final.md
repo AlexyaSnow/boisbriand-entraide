@@ -511,3 +511,253 @@ de sécurité, de qualité ou d'indépendance.
 [oss-ci]: ../.github/workflows/ci.yml
 [oss-maintenance]: ../docs/adr/004-maintenance-autonome.md
 [oss-cd]: ../docs/adr/008-deploiement-controle.md
+
+---
+
+## Apprentissages : de l'experimentation au jugement technique
+
+Cette synthese identifie sept apprentissages issus
+des experiences documentees pendant le projet.
+Elle distingue les observations, les enseignements
+et leurs applications possibles dans de futurs projets.
+
+### APP-01 — Distinguer une proposition d'une preuve
+
+Une proposition techniquement plausible ne constitue
+pas une demonstration.
+
+Le projet a notamment montre qu'une reponse HTTP 200
+pouvait coexister avec une indisponibilite PostgreSQL.
+De meme, la reussite de tests applicatifs ne garantissait
+pas la reussite de la compilation de production.
+
+Ces situations conduisent a distinguer les proprietes
+observees des conclusions que l'on souhaite etablir.
+
+**Transfert :** associer chaque exigence importante
+a un controle adapte, a un resultat observable et
+a des limites explicites.
+
+[Developpement et consolidation][dev] ·
+[Architecture et donnees][arch].
+
+### APP-02 — Arbitrer plutot qu'accumuler
+
+L'experimentation WAL a demontre la faisabilite
+de la restauration PITR en laboratoire.
+
+La qualification integree en production n'a cependant
+pas ete achevee. La complexite operationnelle et
+le cout temporel ont motive son abandon.
+
+L'apprentissage consiste a distinguer la possibilite
+technique de la pertinence architecturale.
+
+Une architecture doit etre evaluee selon ses benefices,
+ses contraintes, son cout de maintenance et les
+consequences de ses defaillances.
+
+**Transfert :** definir avant chaque experimentation
+un budget temporel, des criteres mesurables de reussite
+et des conditions explicites d'abandon.
+
+[Decision architecturale ADR-010][wal].
+
+### APP-03 — Accepter les resultats contradictoires
+
+Le changement de reseau devait permettre d'examiner
+une hypothese d'amelioration des performances mobiles.
+
+Le score Lighthouse mobile est passe de 75 a 73,
+tandis que le score bureau est passe de 96 a 98.
+
+Le resultat mobile attendu n'a donc pas ete observe.
+
+Une seule mesure par condition et les changements
+systeme empechent toutefois d'attribuer ces variations
+au changement de reseau.
+
+L'experience apprend a ne pas transformer une
+hypothese plausible en explication causale.
+
+**Transfert :** definir les variables experimentales,
+repeter les mesures, examiner leur dispersion et
+rechercher les facteurs de confusion avant de conclure.
+
+[Audit comparatif Lighthouse][bell].
+
+### APP-04 — Comprendre les contrats entre couches
+
+L'incident Prisma a revele qu'une operation SQL
+valide pouvait echouer dans la couche d'abstraction.
+
+La fonction PostgreSQL retournait le type void,
+alors que la methode utilisee tentait de deserialiser
+un resultat.
+
+Le remplacement cible de $queryRaw par $executeRaw
+a ete suivi de cinq controles reussis.
+
+Cette experience montre l'interet d'examiner
+les contrats d'interface avant de multiplier
+les corrections empiriques.
+
+**Transfert :** documenter les preconditions,
+les types de retour, les effets transactionnels
+et les comportements d'erreur aux frontieres
+entre composants.
+
+[Incident Prisma][prisma].
+
+### APP-05 — Concevoir la recuperation avec la fonctionnalite
+
+Le bilan des incidents rassemble seize cas documentes
+et un retour d'experience supplementaire sur l'outillage.
+
+Les difficultes de compilation, de disponibilite,
+de confinement et de compatibilite montrent que
+la livraison d'une fonctionnalite ne suffit pas
+a garantir son exploitation durable.
+
+La prevention, la detection et la recuperation
+doivent etre considerees conjointement.
+
+Les strategies formulees dans le bilan constituent
+des recommandations, et non une liste de mesures
+toutes implementees et qualifiees.
+
+**Transfert :** associer aux operations critiques
+des controles preventifs, des signaux de defaillance
+et une procedure de reprise verifiable.
+
+[Bilan des incidents][incidents].
+
+### APP-06 — Faire evoluer la supervision de l'intelligence artificielle
+
+L'assistance IA a contribue a la formulation
+d'hypotheses, de commandes et de tests.
+
+Elle a egalement introduit des erreurs de compatibilite
+et une fragmentation excessive de certaines iterations.
+
+L'evolution methodologique consiste a separer :
+
+1. La proposition.
+2. L'experimentation.
+3. L'observation.
+4. L'interpretation et la decision.
+
+L'automatisation des operations deterministes peut
+faciliter la collecte et la verification des preuves.
+Elle ne remplace pas le jugement sur leur signification.
+
+**Transfert :** verifier les capacites des outils,
+conserver les resultats originaux, regrouper les
+operations compatibles et maintenir une supervision
+humaine proportionnee aux consequences.
+
+[Developpement et consolidation][dev] ·
+[Retour d'experience architectural][wal].
+
+### APP-07 — Qualifier une livraison, pas seulement une compilation
+
+Le deploiement controle distingue l'approvisionnement,
+la construction, la validation et l'activation.
+
+Les ressources npm et Prisma sont identifiees par
+leurs versions et leurs empreintes. La construction
+est executee dans un environnement confine hors ligne.
+
+Le manifeste, la revision exacte et la bascule
+transactionnelle participent a la tracabilite
+et a la recuperation des livraisons.
+
+L'ADR-008 conserve l'etat historique anterieur
+a la qualification operationnelle du jalon 4.
+
+La concordance des empreintes ne constitue pas
+une authentification independante de provenance.
+La reproductibilite bit a bit entre environnements
+independants n'est pas non plus demontree.
+
+**Transfert :** definir le contrat de livraison,
+identifier les ressources, isoler la construction
+et verifier les conditions de recuperation.
+
+[ADR-008 : deploiement controle][oss-cd].
+
+## HAARE — Formalisation methodologique
+
+Les experiences du projet participent a la
+formalisation d'une demarche de travail nommee HAARE.
+
+Ses six principes fondateurs sont :
+
+1. **Exigence probatoire** — Toute affirmation importante doit renvoyer à une preuve identifiable.
+2. **Pensée contradictoire** — Rechercher les éléments susceptibles d'invalider nos conclusions.
+3. **Transparence chronologique** — Distinguer les événements originaux des reconstructions rétrospectives.
+4. **Rationalité décisionnelle** — Évaluer les alternatives, les coûts et les conséquences.
+5. **Apprentissage métacognitif** — Identifier ce que l'expérimentation a changé dans notre raisonnement.
+6. **Élégance documentaire** — Rendre une information complexe intelligible sans sacrifier sa précision.
+
+Cette formalisation ne constitue pas une validation
+scientifique de la methode.
+
+Une evaluation future pourrait comparer plusieurs
+demarches de developpement selon des criteres definis
+a l'avance : cout humain, taux de reprise, qualite
+des preuves, reproductibilite et erreurs residuelles.
+
+Ces pistes constituent un programme d'investigation,
+et non des resultats acquis.
+
+## Ce que la pratique apporte a la theorie
+
+Les concepts de transaction, de test, de modularite
+et de deploiement prennent une dimension concrete
+lorsqu'ils sont confrontes aux contraintes d'un
+systeme effectivement exploite.
+
+L'incident Prisma illustre les limites d'une
+abstraction. L'experimentation WAL illustre les
+arbitrages entre ambition technique et maintenabilite.
+Les audits Lighthouse illustrent les difficultes
+d'interpretation des mesures.
+
+Ces experiences rendent observables les consequences
+de decisions qui pourraient autrement rester abstraites.
+
+Elles ne permettent toutefois pas d'affirmer que
+ces apprentissages auraient ete impossibles sans
+ce projet ou sans assistance IA.
+
+## Limites et perspectives
+
+Les conversations historiques originales restent
+partiellement indisponibles. Certains documents
+sont des reconstructions retrospectives.
+
+Les couts humains ne sont pas quantifies par incident.
+Les gains causaux de productivite ne sont pas etablis.
+
+La validation scientifique independante de HAARE
+reste a effectuer.
+
+Les apprentissages presentes constituent une
+interpretation argumentee des experiences documentees,
+et non une mesure psychometrique des connaissances.
+
+## Conclusion generale
+
+Entraide Boisbriand a constitue un terrain
+d'experimentation du genie logiciel applique.
+
+Le principal enseignement ne reside pas uniquement
+dans l'accumulation de fonctionnalites ou d'outils,
+mais dans la capacite a justifier les decisions,
+a confronter les hypotheses aux observations,
+a reconnaitre les limites et a maitriser la complexite.
+
+La qualite d'une solution depend autant de ce que
+l'on peut demontrer que de ce que l'on parvient
+a construire.
