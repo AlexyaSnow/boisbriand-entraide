@@ -160,3 +160,15 @@ pour toutes les combinaisons d'opérations possibles.
 L'autorisation ne doit pas être considérée comme une
 simple condition d'affichage. Elle participe à la
 cohérence transactionnelle du domaine métier.
+
+## Actualisation probatoire — 6 décembre 2026
+
+Le statut initial de proposition est historique.
+Le RBAC est implémenté et couvert par des validations
+complémentaires sur PostgreSQL isolé.
+
+Cette qualification ne démontre pas exhaustivement
+les parcours navigateur ni la totalité des usages
+administratifs en production.
+
+Voir [qualification finale](../jalon4/qualification-finale.md).
