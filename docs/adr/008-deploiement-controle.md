@@ -90,3 +90,18 @@ pour verifier le pointeur avant le demarrage.
 
 Le test de confinement couvre explicitement
 la nouvelle operation de copie.
+
+## Actualisation probatoire — 6 décembre 2026
+
+La mention historique de désactivation automatique
+décrit un état antérieur du projet.
+
+Les travaux ultérieurs ont introduit et qualifié
+des mécanismes de livraison continue contrôlée,
+notamment dans les PR 26 à 29.
+
+La CI réussie et la disponibilité HTTP ne suffisent
+pas à démontrer la correspondance exacte entre
+une révision Git et la version servie.
+
+Voir [qualification finale](../jalon4/qualification-finale.md).

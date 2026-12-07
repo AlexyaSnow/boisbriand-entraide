@@ -58,3 +58,13 @@ Le RPO global de 60 secondes reste non qualifie.
 
 L'activation des scripts de maintenance est
 distincte du deploiement de l'application.
+
+## Actualisation des objectifs — 6 décembre 2026
+
+L'objectif historique de RPO de 60 secondes a été
+abandonné conformément à l'ADR-010.
+
+La fréquence de surveillance ne constitue pas
+une garantie de perte maximale de données.
+
+Voir [ADR-010](adr/010-abandon-wal.md).
