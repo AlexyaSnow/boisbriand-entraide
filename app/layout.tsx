@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import Link from "next/link";
 import "./globals.css";
+import "./nordic.css";
+import { BasculeTheme } from "@/src/ui/BasculeTheme";
 import { langueActuelle } from "@/src/i18n/langue";
 import { t } from "@/src/i18n/textes";
 import { BasculeLangue } from "@/src/ui/BasculeLangue";
@@ -53,7 +55,17 @@ export default async function RootLayout({
   const langue = await langueActuelle();
   const i = t(langue);
   return (
-    <html lang={langue}>
+    <html lang={langue} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html:
+          `try {
+            const t = localStorage.getItem("entraide-theme");
+            document.documentElement.dataset.theme =
+              t === "dark" || t === "light" ? t :
+              "light";
+          } catch {}`
+        }} />
+      </head>
       <body className={`${sans.variable} ${serif.variable}`}>
         <div className="shell">
           <header className="top">
@@ -66,6 +78,7 @@ export default async function RootLayout({
               <Link href="/mes-echanges">{i.messages}</Link>
               <Link href="/favoris">{i.lieux}</Link>
               <BasculeLangue actuelle={langue} />
+              <BasculeTheme langue={langue} />
               <AuthBoutons langue={langue} />
             </nav>
           </header>
