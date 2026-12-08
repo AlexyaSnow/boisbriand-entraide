@@ -150,8 +150,8 @@ export default async function Accueil({
   ]);
 
   return (
-    <main>
-      <section className="hero">
+    <main className="nordic-home">
+      <section className="hero nordic-hero">
         <div>
           <h1>{i.titre}</h1>
           <p className="lede">{i.lede}</p>
@@ -165,14 +165,29 @@ export default async function Accueil({
               {i.btnBesoin}
             </Link>
           </div>
-          <ObjectifNoel aidees={famillesAidees} paniers={paniersNoel} langue={langue} />
-        </div>
-        <div className="hero-cote">
-          <h2>{i.points}</h2>
-          <p className="hint">{i.lieuxNote}</p>
-          <ListePoints points={POINTS_AUTORISES} langue={langue} />
+
         </div>
       </section>
+
+      <nav className="nordic-categories"
+        aria-label={i.categorie}>
+        {[
+          ["vetement", i.vetement, "♧"],
+          ["denree", i.denree, "◉"],
+          ["enfant", i.enfant, "☆"],
+          ["panier", i.panier, "◇"],
+          ["autre", i.autre, "⊞"],
+        ].map(([categorie, label, symbole]) => (
+          <Link key={categorie}
+            href={`/?categorie=${categorie}#annonces`}>
+            <span aria-hidden="true">{symbole}</span>
+            {label}
+          </Link>
+        ))}
+      </nav>
+
+      <div className="nordic-dashboard">
+        <div className="nordic-content">
 
       {acteur ? (
         <>
@@ -241,6 +256,23 @@ export default async function Accueil({
           i={i}
         />
       )}
+        </div>
+        <aside className="nordic-sidebar">
+          <ObjectifNoel
+            aidees={famillesAidees}
+            paniers={paniersNoel}
+            langue={langue}
+          />
+          <section className="hero-cote">
+            <h2>{i.points}</h2>
+            <p className="hint">{i.lieuxNote}</p>
+            <ListePoints
+              points={POINTS_AUTORISES}
+              langue={langue}
+            />
+          </section>
+        </aside>
+      </div>
     </main>
   );
 }

@@ -1,0 +1,322 @@
+:root {
+  color-scheme: light;
+  --papier: #f7f4eb;
+  --encre: #20352a;
+  --muet: #46584c;
+  --ligne: #d7dfd1;
+  --vert: #183d2c;
+  --vert-fonce: #102b1f;
+  --blanc: #fffefa;
+  --mousse: #548348;
+  --sauge: #a5ba91;
+  --riviere: #427a9e;
+  --survol: #edf2e8;
+  --accent-focus: #28658b;
+  --ombre: 0 8px 30px #183d2c0c;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --papier: #111e18;
+  --encre: #edf3e9;
+  --muet: #bdccbe;
+  --ligne: #3a5042;
+  --vert: #b5d5ad;
+  --vert-fonce: #d4e9ce;
+  --blanc: #1c2d23;
+  --survol: #293e30;
+  --ouvert: #a8e1b5;
+  --ferme: #ffb5ae;
+  --accent-focus: #9ad4f3;
+  --ombre: 0 8px 30px #0003;
+}
+
+body {
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.shell {
+  max-width: 86rem;
+  padding: 0 clamp(1rem, 3vw, 2.5rem) 3rem;
+}
+
+.top {
+  min-height: 84px;
+  border-bottom: 1px solid var(--ligne);
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.marque {
+  font-size: 1.6rem;
+}
+
+.nav {
+  gap: 1rem;
+}
+
+.theme-toggle {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--ligne);
+  background: var(--blanc);
+  color: var(--encre);
+  font: inherit;
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.nordic-hero {
+  display: block;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(1.5rem, 5vw, 4.5rem);
+  min-height: 410px;
+  border-radius: 24px;
+  background:
+    linear-gradient(90deg,
+      #f7f4eb 5%,
+      #f7f4ebed 38%,
+      #f7f4eb20 100%),
+    url("/nordic/panorama.svg") center / cover;
+}
+
+.nordic-hero h1 {
+  max-width: 16ch;
+  font-size: clamp(2.2rem, 4.6vw, 4rem);
+  color: #183d2c;
+}
+
+.nordic-hero .lede,
+.nordic-hero .phrase {
+  color: #294737;
+  max-width: 34rem;
+}
+
+.nordic-hero .actions {
+  margin: 1.5rem 0 0;
+}
+
+.nordic-hero .btn-primary {
+  background: #183d2c;
+  color: #fff;
+}
+
+.nordic-hero .btn-ghost {
+  color: #183d2c;
+  background: #f7f4eb;
+  box-shadow: inset 0 0 0 2px #183d2c;
+}
+
+.nordic-categories {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: .9rem;
+  margin: 1.5rem 0 2rem;
+}
+
+.nordic-categories a {
+  display: grid;
+  justify-items: center;
+  gap: .5rem;
+  padding: 1.2rem .5rem;
+  border: 1px solid var(--ligne);
+  background: var(--blanc);
+  border-radius: 16px;
+  text-decoration: none;
+  text-align: center;
+  font-weight: 700;
+  box-shadow: var(--ombre);
+}
+
+.nordic-categories span {
+  font-size: 1.8rem;
+  color: var(--vert);
+}
+
+.nordic-dashboard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 1.6rem;
+  align-items: start;
+}
+
+.nordic-content,
+.nordic-sidebar {
+  min-width: 0;
+}
+
+.nordic-sidebar {
+  display: grid;
+  gap: 1rem;
+}
+
+.nordic-sidebar .objectif-noel {
+  margin: 0;
+  max-width: none;
+  border-radius: 18px;
+  box-shadow: var(--ombre);
+}
+
+.nordic-sidebar .hero-cote {
+  background: var(--blanc);
+  border: 1px solid var(--ligne);
+  border-radius: 18px;
+  padding: 1rem;
+  box-shadow: var(--ombre);
+}
+
+.nordic-sidebar .liste {
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+.nordic-sidebar .point {
+  padding: .9rem 0;
+}
+
+.nordic-home h2 {
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 1.6rem;
+}
+
+.recherche-annonces {
+  background: var(--blanc);
+  border: 1px solid var(--ligne);
+  border-radius: 18px;
+  box-shadow: var(--ombre);
+}
+
+.grille {
+  grid-template-columns:
+    repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+
+.tuile {
+  border-radius: 18px;
+}
+
+.tuile .vignette {
+  height: 12rem;
+}
+
+.tuile-texte {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 1rem;
+  gap: .35rem;
+}
+
+.tuile-texte .badge {
+  position: static;
+}
+
+.vignette.vide {
+  background: linear-gradient(
+    135deg, var(--ligne), var(--survol)
+  );
+}
+
+.btn {
+  border-radius: 12px;
+  min-height: 44px;
+}
+
+.langue {
+  min-height: 44px;
+}
+
+.btn-primary,
+.langue.on,
+.badge {
+  background: var(--vert);
+  color: var(--papier);
+}
+
+.carte:hover,
+.tuile:hover,
+.annonce:hover,
+.btn-ghost:hover,
+.nordic-categories a:hover {
+  background: var(--survol);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent-focus);
+  outline-offset: 4px;
+}
+
+[data-theme="dark"] .ok {
+  background: #233d2b;
+  border-color: #4b7356;
+}
+
+[data-theme="dark"] .nordic-hero {
+  background:
+    linear-gradient(90deg,
+      #111e18 5%,
+      #111e18ed 38%,
+      #111e1840 100%),
+    url("/nordic/panorama.svg") center / cover;
+}
+
+[data-theme="dark"] .nordic-hero h1,
+[data-theme="dark"] .nordic-hero .lede,
+[data-theme="dark"] .nordic-hero .phrase {
+  color: #edf3e9;
+}
+
+[data-theme="dark"] .btn-primary:hover {
+  color: #111e18;
+}
+
+@media (max-width: 1000px) {
+  .nordic-dashboard {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 650px) {
+  .top, .nav {
+    justify-content: flex-start;
+  }
+
+  .nordic-hero {
+    min-height: 0;
+    border-radius: 16px;
+    background:
+      linear-gradient(90deg,#f7f4ebf5,#f7f4ebd9),
+      url("/nordic/panorama.svg") center / cover;
+  }
+
+  [data-theme="dark"] .nordic-hero {
+    background:
+      linear-gradient(90deg,#111e18f5,#111e18d9),
+      url("/nordic/panorama.svg") center / cover;
+  }
+
+  .nordic-categories {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .nordic-hero .actions .btn {
+    width: 100%;
+  }
+
+  .objectif-lab {
+    letter-spacing: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
