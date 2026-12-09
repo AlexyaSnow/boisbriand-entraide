@@ -40,3 +40,13 @@ les objectifs et les protocoles expérimentaux proposés.
 - [Complément analytique du blogue](../../blog/2026-12-04-developpement.md).
 
 Les huit empreintes des journaux techniques et rapports Lighthouse ont été comparées aux sources locales sans divergence détectée.
+
+## Consolidation documentaire complémentaire
+
+- [Inventaire complémentaire](inventaire-complementaire.md)
+- [Matrice documentaire](matrice-conformite.md)
+- [Lecture architecturale](lecture-architecturale.md)
+- [Qualification interne](qualification-academique.md)
+- [Préparation de la remise](preparation-remise.md)
+
+Réserve ouverte : transcriptions originales et remise ENA.
