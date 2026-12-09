@@ -24,3 +24,8 @@ du projet. Elle administre le dépôt GitHub, examine les contributions,
 gère les déploiements, l’hébergement et les sauvegardes, et reçoit les
 signalements privés de sécurité. Les autres personnes peuvent proposer et
 discuter des changements via les issues et les pull requests publiques.
+
+Avant toute élévation de privilèges, la mainteneuse vérifie l’identité et le
+rôle de la personne, ses contributions antérieures, la ressource concernée et
+le besoin d’accès. Elle consigne la décision et une date de réexamen dans un
+registre privé, limite les droits à la tâche et les retire à son terme.
