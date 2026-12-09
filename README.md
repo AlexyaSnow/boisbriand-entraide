@@ -46,4 +46,8 @@ Rencontre en personne, lieu autorisé seulement (canal A).
 
 Plus tard, si ce canal tient : dépôt postal, casier, ou friperie partenaire.
 
-Le dépôt est public. Logiciel libre.
+## Licence
+
+Le code propre au projet est distribué sous la [licence MIT](LICENSE).
+Les polices [DM Sans](app/fonts/DM-Sans-LICENSE.txt) et
+[Fraunces](app/fonts/Fraunces-LICENSE.txt) sont distribuées sous la SIL Open Font License 1.1.
