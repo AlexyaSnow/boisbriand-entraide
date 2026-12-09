@@ -1,0 +1,56 @@
+name: Security analysis
+
+on: [pull_request, push]
+
+permissions:
+  contents: read
+
+jobs:
+  dependencies:
+    name: Dependency security
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Scan locked npm dependencies against OSV
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --proto '=https' \
+            -o osv-scanner https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64
+          echo 'fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8  osv-scanner' | sha256sum --check
+          chmod +x osv-scanner
+          ./osv-scanner scan source --lockfile="$GITHUB_WORKSPACE/package-lock.json"
+
+  code:
+    name: Static security (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript-typescript, python]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          queries: security-extended
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
+        with:
+          output: ${{ runner.temp }}/security-results
+          upload: never
+      - name: Require a successful analysis without findings
+        run: |
+          set -euo pipefail
+          for report in "$RUNNER_TEMP"/security-results/*.sarif; do
+            jq -e '
+              (.runs | length > 0) and
+              all(.runs[];
+                (.results | type == "array" and length == 0) and
+                all(.invocations[]?; .executionSuccessful != false))
+            ' "$report" > /dev/null
+          done
