@@ -50,3 +50,9 @@ Les huit empreintes des journaux techniques et rapports Lighthouse ont été com
 - [Préparation de la remise](preparation-remise.md)
 
 Réserve ouverte : transcriptions originales et remise ENA.
+
+
+## Complement OMEGA-05
+
+- [Qualification Prisma](preuves/omega/qualification-prisma.md)
+- [Registre des PR](preuves/omega/registre-pr.md)
