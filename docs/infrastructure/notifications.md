@@ -23,3 +23,14 @@ Le serveur SMTP a accepte le courriel de validation.
 - Secret SMTP non chiffre au repos.
 - Une panne totale du Pi ou du reseau empeche
   les notifications locales.
+
+## Supervision interne
+
+Voir ADR-011.
+
+La politique proposee remplace les resumes SMTP
+par un journal interne reserve au SUPER_ADMIN.
+Les courriels critiques deviennent facultatifs.
+
+Le deploiement des scripts locaux doit etre
+qualifie separement de la livraison applicative.
