@@ -1,119 +1,86 @@
 #!/usr/bin/env bash
+
 set -Eeuo pipefail
 umask 077
 
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+
 STATE="${ENTRAIDE_STATE_DIR:-$HOME/.local/state/entraide}"
-MONITOR="${ENTRAIDE_MONITOR:-$ROOT/scripts/monitor.sh}"
-SENDER="${ENTRAIDE_SENDER:-$ROOT/scripts/send-alert.sh}"
 
-mkdir -p "$STATE"
+export ENTRAIDE_STATE_DIR="$STATE"
 
-exec 9>"$STATE/notify.lock"
+mkdir -p -- "$STATE"
+
+if [ -L "$STATE" ] || [ ! -O "$STATE" ]; then
+    echo "Repertoire de supervision invalide" >&2
+    exit 1
+fi
+
+if [ "$(stat -c '%a' "$STATE")" != 700 ]; then
+    echo "Permissions de supervision invalides" >&2
+    exit 1
+fi
+
+exec 9>"$STATE/supervision-notify.lock"
+
 flock -n 9 || exit 0
 
-NOW=$(date +%s)
-DAY=$(date +%F)
-HOUR=$(date +%H)
+FAILED=0
 
-STATUS=0
-REPORT=$(bash "$MONITOR" 2>&1 </dev/null) || STATUS=$?
+REPORT="$(bash "$HERE/monitor.sh" 2>&1)" || FAILED=1
 
-if (( STATUS != 0 )) ||
-   grep -Eqi '^[[:space:]]*(CRITICAL|CRITIQUE)[[:space:]]*:' <<< "$REPORT"; then
-    LEVEL="CRITIQUE"
-elif grep -Eq 'Bilan : 0 critique\(s\), 0 avertissement\(s\)' <<< "$REPORT"; then
-    LEVEL="OK"
-else
-    LEVEL="AVERTISSEMENT"
-fi
+SIGNATURE="$(
+    printf '%s\n' "$REPORT" |
+        python3 "$HERE/supervision-journal.py" "$FAILED"
+)"
 
-SIGNATURE=$(
+EMAIL="$(
+    python3 "$HERE/supervision-journal.py" enabled
+)"
+
+LAST_FILE="$STATE/supervision-last-email"
+LAST_TIME=0
+LAST_SIGNATURE=""
+
+if [ -f "$LAST_FILE" ] && [ ! -L "$LAST_FILE" ]; then
     {
-        printf '%s\n' "$LEVEL"
-        grep -Ei '^[[:space:]]*(CRITICAL|CRITIQUE)[[:space:]]*:' \
-            <<< "$REPORT" || true
-    } | LC_ALL=C sort -u | sha256sum | cut -d' ' -f1
-)
-
-FILE="$STATE/notification-state"
-PREVIOUS="OK"
-OLD_SIGNATURE=""
-LAST=0
-
-if [ -s "$FILE" ]; then
-    mapfile -t DATA < "$FILE"
-    PREVIOUS="${DATA[0]:-OK}"
-    OLD_SIGNATURE="${DATA[1]:-}"
-    LAST="${DATA[2]:-0}"
+        read -r LAST_TIME || true
+        read -r LAST_SIGNATURE || true
+    } < "$LAST_FILE"
 fi
 
-[[ "$LAST" =~ ^[0-9]+$ ]] || LAST=0
+if [[ ! "$LAST_TIME" =~ ^[0-9]{1,12}$ ]]; then
+    LAST_TIME=0
+fi
 
-send_report() {
-    printf '%s\n\n%s\n' "$(date -Is)" "$REPORT" |
-        bash "$SENDER" "$1"
-}
+NOW="$(date +%s)"
 
-if [ "$LEVEL" = CRITIQUE ]; then
-    if [ "$PREVIOUS" != CRITIQUE ] ||
-       [ "$SIGNATURE" != "$OLD_SIGNATURE" ] ||
-       (( NOW - LAST >= 21600 )); then
+if [ "$EMAIL" = 1 ] && [ "$SIGNATURE" != '[]' ]; then
+    if [ "$SIGNATURE" != "$LAST_SIGNATURE" ] ||
+       [ "$((NOW - LAST_TIME))" -ge 21600 ]; then
 
-        send_report "[ENTRAIDE] CRITIQUE"
-        LAST="$NOW"
+        printf '%s\n' \
+            "Incident critique detecte." \
+            "$SIGNATURE" \
+            "Consulter la supervision administrative." |
+            bash "$HERE/send-alert.sh" \
+                "Entraide - incident critique"
+
+        LAST_TIME="$NOW"
+        LAST_SIGNATURE="$SIGNATURE"
     fi
-elif [ "$PREVIOUS" = CRITIQUE ] ||
-     { [ "$PREVIOUS" = AVERTISSEMENT ] &&
-       [ "$LEVEL" = OK ]; }; then
-
-    send_report "[ENTRAIDE] RETABLISSEMENT - $LEVEL"
-    LAST="$NOW"
+else
+    LAST_TIME=0
+    LAST_SIGNATURE=""
 fi
 
-TMP=$(mktemp "$STATE/.notification.XXXXXX")
-printf '%s\n%s\n%s\n' \
-    "$LEVEL" "$SIGNATURE" "$LAST" > "$TMP"
-mv "$TMP" "$FILE"
+TMP="$(mktemp "$STATE/.supervision-email-XXXXXX")"
 
-DIGEST="$STATE/notification-digest-day"
-HISTORY="$STATE/notification-events"
+trap 'rm -f -- "$TMP"' EXIT
 
-if [ "$LEVEL" = AVERTISSEMENT ] ||
-   grep -Eqi '^[[:space:]]*(WARNING|WARN|AVERTISSEMENT)[[:space:]]*:' <<< "$REPORT"; then
-    WARNING=$(grep -Ei '^[[:space:]]*(WARNING|WARN|AVERTISSEMENT)[[:space:]]*:' \
-        <<< "$REPORT" || true)
+printf '%s\n%s\n' \
+    "$LAST_TIME" "$LAST_SIGNATURE" >"$TMP"
 
-    [ -n "$WARNING" ] || WARNING="Avertissement detecte"
+mv -f -- "$TMP" "$LAST_FILE"
 
-    while IFS= read -r LINE; do
-        [ -n "$LINE" ] || continue
-        if ! grep -Fxq -- "$LINE" "$HISTORY" 2>/dev/null; then
-            printf '%s\n' "$LINE" >> "$HISTORY"
-        fi
-    done <<< "$WARNING"
-fi
-
-LAST_DAY=""
-[ ! -f "$DIGEST" ] || LAST_DAY=$(cat "$DIGEST")
-
-if (( 10#$HOUR >= 7 )) && [ "$LAST_DAY" != "$DAY" ]; then
-    {
-        printf 'Resume quotidien Entraide - %s\n\n' "$DAY"
-        printf 'Etat actuel : %s\n\n' "$LEVEL"
-        printf '%s\n' "$REPORT"
-        printf '\nAvertissements collectes :\n'
-        if [ -s "$HISTORY" ]; then
-            cat "$HISTORY"
-        else
-            printf 'Aucun\n'
-        fi
-    } | bash "$SENDER" "[ENTRAIDE] RESUME QUOTIDIEN"
-
-    TMP=$(mktemp "$STATE/.digest.XXXXXX")
-    printf '%s\n' "$DAY" > "$TMP"
-    mv "$TMP" "$DIGEST"
-    : > "$HISTORY"
-fi
-
-echo "Notification policy : $LEVEL"
+echo "Supervision enregistree"

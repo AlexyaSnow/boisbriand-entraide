@@ -1,3 +1,4 @@
+import Supervision from "./Supervision";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { autoriser } from "@/src/lib/autorisation";
@@ -104,7 +105,7 @@ export default async function AdminPage({
       ? [{ id: "annonces", nom: "Annonces" }]
       : []),
     ...(audit
-      ? [{ id: "audit", nom: "Audit" }]
+      ? [{ id: "audit", nom: "Audit" }, { id: "supervision", nom: "Supervision" }]
       : []),
   ];
 
@@ -157,7 +158,8 @@ export default async function AdminPage({
         <Annonces q={q} pageDemandee={pageDemandee} />
       )}
 
-      {section === "audit" && (
+      {section === "supervision" && audit && <Supervision page={pageDemandee} severity={q || "TOUS"} />}
+{section === "audit" && (
         <Journal pageDemandee={pageDemandee} />
       )}
     </>
